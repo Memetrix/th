@@ -1088,7 +1088,7 @@ function perfTick(now, dt) {
   if (perf.acc > 2) {
     var avg = perf.acc / perf.n * 1000; perf.acc = 0; perf.n = 0;
     if (fpsOn) $('fps').textContent = (1000 / avg).toFixed(0) + ' fps' + (M3 ? ' · 3D' + (vidOk ? ' + video' : '') : ' · fire ' + fcv.width + '×' + fcv.height);
-    if (M3) { if (now - t0 > 5000 && avg > 18 && R3 > 0.5) { R3 = Math.max(0.5, R3 * 0.85); M3.resize(L.Wp, L.Hp, R3 * Math.min(window.devicePixelRatio || 1, 3840 / L.Wp)); } return; }
+    if (M3) { if (now - t0 > 5000 && avg > 34 && R3 > 0.7) { R3 = Math.max(0.7, R3 * 0.9);   /* resolution steps down only below ~30 fps, and never under 70%: the photo must stay sharp */ M3.resize(L.Wp, L.Hp, R3 * Math.min(window.devicePixelRatio || 1, 3840 / L.Wp)); } return; }
     if (now - t0 < 4000) {} // ignore start-up hitches
     else if (avg > 17.5 && FR.scale > FR.minS) { FR.scale = Math.max(FR.minS, FR.scale * 0.85); FR.maxS = FR.scale; sizeFire(); perf.okFor = 0; }
     else if (avg < 17.4) { if (++perf.okFor >= 3 && FR.scale < FR.maxS) { FR.scale = Math.min(FR.maxS, FR.scale * 1.1); sizeFire(); perf.okFor = 0; } }
