@@ -944,7 +944,7 @@ async function startNiche2(host) {
   const SHFLAT = /shelfflat=1/.test(QS), NOV2 = /[?&]v2=0/.test(QS) || SHFLAT;   /* A/B/C comparison: shelfflat=1 = one static painted picture, v2=0 = the previous build */
   const V2NP = /v2niche=1/.test(QS), V2PASS = /v2pass=1/.test(QS) || V2NP, V2ID = /v2id=1/.test(QS), V2FORCE = /v2force=1/.test(QS), V2MODS = (V2PASS || V2ID || V2FORCE || ((PAINT.v2obj55 || PAINT.v2beauty55) && !NOV2)) ? await import('./shelfmodels.js') : null;
   // method E paints per screen size: the lit 3D frame re-photographed ("move nothing"), plus the same photo with the objects removed for the walls
-  const BEAUT = {}, BEAUTW = {}; if (!NOV2 && !V2PASS && !V2ID && !V2FORCE && !/beauty=0/.test(QS)) await Promise.all(['27', '43', '55'].map(async k => { if (PAINT['v2beauty' + k]) { BEAUT[k] = await load(PAINT['v2beauty' + k]); if (PAINT['v2beauty' + k + 'wall']) BEAUTW[k] = await load(PAINT['v2beauty' + k + 'wall']); } }));
+  const BEAUT = {}, BEAUTW = {}; if (!NOV2 && !V2PASS && !V2ID && !V2FORCE && !/beauty=0/.test(QS)) await Promise.all(['27', '43', '55', '85'].map(async k => { if (PAINT['v2beauty' + k]) { BEAUT[k] = await load(PAINT['v2beauty' + k]); if (PAINT['v2beauty' + k + 'wall']) BEAUTW[k] = await load(PAINT['v2beauty' + k + 'wall']); } }));
   const V2OBJ = PAINT.v2obj55 && !NOV2 && !V2PASS && !V2ID ? await load(PAINT.v2obj55) : null, V2NICHE = PAINT.v2niche55 && !NOV2 && !V2PASS && !V2ID ? await load(PAINT.v2niche55) : null;
   await Promise.all(['27', '43', '55', '85'].map(async k => { PAINTL[k] = SHELFPASS ? true : (PAINT['paint' + k] ? await load(PAINT['paint' + k]) : null);
     if (!SHELFPASS && PAINT['clean' + k]) { CLEANL[k] = await load(PAINT['clean' + k]); const mt = await load(PAINT['mask' + k]); if (mt.image && mt.image.width > 1) { const c = document.createElement('canvas'); c.width = 960; c.height = 540; const x = c.getContext('2d'); x.drawImage(mt.image, 0, 0, 960, 540); MASKL[k] = x.getImageData(0, 0, 960, 540).data; } } }));
@@ -992,7 +992,7 @@ async function startNiche2(host) {
       pc.projectionMatrix.makePerspective((-W / 2) * k, (W / 2) * k, (H - e0) * k, (0 - e0) * k, 2, 5000); const v3 = new THREE.Vector3();
       objs.forEach((o, i) => { g.add(o.group); o.wicks.forEach(w => wicks.push(w)); if (o.glow) wicks.push(Object.assign(o.glow.clone(), { glow: true })); if (o.globe) globe = o.globe;
         o.group.traverse(m => { if (!m.isMesh) return; m.userData.v2 = o.name;
-          if (V2ID) { m.material = new THREE.MeshBasicMaterial({ toneMapped: false, color: new THREE.Color().setHSL(i / 14, 1, 0.5) }); return; }
+          if (V2ID) { m.material = new THREE.MeshBasicMaterial({ toneMapped: false, color: new THREE.Color().setHSL(i / Math.max(14, objs.length), 1, 0.5) }); return; }
           if (V2OBJ && VK === '55') { // the painted objects projected from the viewer camera onto the real meshes; the paint carries the colour, the lights the form
             m.updateMatrixWorld(true); const geo = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone(), P = geo.attributes.position, uv = new Float32Array(P.count * 2);
             for (let q = 0; q < P.count; q++) { v3.fromBufferAttribute(P, q).applyMatrix4(m.matrixWorld).project(pc); uv[q * 2] = (v3.x + 1) / 2; uv[q * 2 + 1] = (v3.y + 1) / 2; }

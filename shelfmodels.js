@@ -79,13 +79,18 @@ export function buildShelf55(THREE, y0, y1) {
 // Objects keep their true size; only where they stand changes. Back faces never go behind the back wall (depth Dp).
 export const LAYOUTS = {
   '27': [['candles', -18.5, -9, 0], ['gingerbread', 1.5, -10, 0], ['snowglobe', 18, -9, 0], ['sprigs', -4, -3.2, 0]],
+  '85': [['nutcracker', -80, -17, 0], ['candles', -58, -11, 0], ['gingerbread', -31, -16, 0], ['snowglobe', -6, -10, 0], ['lantern', 17, -15, 0], ['minitree', 44, -18, 0], ['baubles', 70, -6, 0], ['sprigs', -44, -4, 0],
+    ['gifts', -72, -16, 1], ['sled', -38, -12, 1], ['cookies', -8, -8, 1], ['startlight', 24, -18, 1], ['angel', 62, -12, 1],
+    ['church', -50, -18, 2], ['candles', -10, -10, 2], ['baubles', 35, -6, 2], ['sprigs', 58, -4, 2]],
   '43': [['nutcracker', -37.5, -17, 0], ['startlight', 2, -24, 0], ['candles', -24.5, -11, 0], ['gingerbread', -6, -16, 0], ['snowglobe', 11, -10, 0], ['lantern', 25, -16, 0], ['minitree', 39.5, -18, 0], ['sprigs', -13, -4, 0], ['baubles', 32, -5, 0]],
 };
-export function layoutKey(W) { return W < 70 ? '27' : Math.abs(W - 95.19) < 3 ? '43' : Math.abs(W - 121.76) < 3 ? '55' : null; }
+export function layoutKey(W) { return W < 70 ? '27' : Math.abs(W - 95.19) < 3 ? '43' : Math.abs(W - 121.76) < 3 ? '55' : Math.abs(W - 188.2) < 3 ? '85' : null; }
 export function buildShelfLayout(THREE, key, levels, Dp, pre) {   // pre(o): called while each object still stands at its 55" spot (e.g. to take UVs from the 55" photo)
   const L = LAYOUTS[key]; if (!L) return null;
   const all = buildShelf55(THREE, 0, 34), bb = new THREE.Box3(), c = new THREE.Vector3(), out = [];
-  L.forEach(([name, x, z, row]) => { const o = all.find(a => a.name === name); if (!o) return; o.group.updateMatrixWorld(true); if (pre) pre(o); bb.setFromObject(o.group); bb.getCenter(c);
+  const sets = [all], used = new Set();
+  L.forEach(([name, x, z, row]) => { let o = null; for (const s of sets) { o = s.find(a => a.name === name && !used.has(a)); if (o) break; }   // a second copy of an object comes from a fresh set
+    if (!o) { const s = buildShelf55(THREE, 0, 34); sets.push(s); o = s.find(a => a.name === name); } if (!o) return; used.add(o); o.group.updateMatrixWorld(true); if (pre) pre(o); bb.setFromObject(o.group); bb.getCenter(c);
     let dz = z - c.z; if (bb.min.z + dz < -Dp + 1) dz = -Dp + 1 - bb.min.z; const d = new THREE.Vector3(x - c.x, (levels[row] || 0) - bb.min.y, dz);
     o.group.children.forEach(m => m.position.add(d)); o.wicks.forEach(w => w.add(d)); if (o.glow) o.glow.add(d); if (o.globe) { o.globe.x += d.x; o.globe.y += d.y; o.globe.z += d.z; } out.push(o); });
   return out;
