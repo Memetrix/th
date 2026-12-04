@@ -614,7 +614,7 @@ async function startWindow2(host) {
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 16 / 9, 2, 60000);
   const lightsTex = await Promise.all([0, 1, 2, 3].map(k => load('img/win_lights' + k + '.webp').catch(() => null)));
   const NO = ((PAINTS && PAINTS.niche) || {}).objects || {}, tSnow = rep(await load('img/tex_snow.jpg')), WPAINTS = {};
-  if (PAINT.paint55 && !/winpass=1/.test(QS)) { const t = await load(PAINT.paint55); if (t.image && t.image.width > 1) WPAINTS['55'] = { tex: t }; }
+  if (!/winpass=1/.test(QS)) await Promise.all(['27', '55', '85'].map(async k => { if (!PAINT['paint' + k]) return; const t = await load(PAINT['paint' + k]); if (t.image && t.image.width > 1) WPAINTS[k] = { tex: t }; }));
   const tex = {}; await Promise.all([['sprig', 'img/win_sprig.webp'], ['bird', 'img/win_bird.webp'], ['lantern', 'img/niche_lantern.webp'], ['cedar', 'img/niche_cedar.webp']].map(async p => { tex[p[0]] = await load(p[1]); }));
   let built = null, Wc = 60, Hc = 34, Dv = 110, ey = 15, fullW = 1920, fullH = 1080;
   const v = new THREE.Vector3(), snowM = new THREE.Matrix4();
@@ -673,7 +673,7 @@ async function startWindow2(host) {
     { const c = document.createElement('canvas'); c.width = 512; c.height = 32; const x = c.getContext('2d'); for (let i = 0; i < 512; i++) { const h = 10 + 8 * Math.abs(Math.sin(i * 0.05) * Math.sin(i * 0.013 + 1)) + Math.random() * 3; const gr = x.createLinearGradient(0, 32, 0, 32 - h); gr.addColorStop(0, 'rgba(235,240,250,.85)'); gr.addColorStop(1, 'rgba(235,240,250,0)'); x.fillStyle = gr; x.fillRect(i, 32 - h, 1, h); }
       const st = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, 2.2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, toneMapped: false, color: 0x9aa4b8 })); st.position.set(0, lw + 1.1, zg - 0.1); st.renderOrder = 39; g.add(st); }
     const base = ly + 3.6, wicks = [], X = Math.min(W, 130);
-    const WLAY = Math.abs(W - 121.76) < 3 ? '55' : null, WPAINT = WLAY && WPAINTS[WLAY], WPASS = /winpass=1/.test(QS);
+    const WLAY = W < 70 ? '27' : Math.abs(W - 121.76) < 3 ? '55' : Math.abs(W - 188.2) < 3 ? '85' : null, WPAINT = WLAY && WPAINTS[WLAY], WPASS = /winpass=1/.test(QS);
     if (WPASS || WPAINT) { // 55": the ledge objects as rough proxies (structure for the painter), or as masked cut-outs of the painted photo
       const C = (c) => new THREE.MeshLambertMaterial({ color: c }), add = (geo, col, x, y, z, name, ry) => { const m = new THREE.Mesh(geo, C(col)); m.position.set(x, y, z); if (ry) m.rotation.y = ry; m.userData.obj = name; m.castShadow = true; g.add(m); return m; };
       const lx = -0.27 * X, lz = -15, ly0 = ly + hAt(lx, lz) - 1, bx = 0.24 * X, bz = -19, by0 = ly + hAt(bx, bz) - 1, sx = -0.08 * X, sz0 = -10, sy0 = ly + hAt(sx, sz0) - 1;
@@ -768,6 +768,7 @@ async function startFire2(host, style) {
   const tex = {}; await Promise.all([['garland', 'img/f2_garland.webp'], ['stocking1', 'img/f2_stocking1.webp'], ['stocking2', 'img/f2_stocking2.webp'], ['cones', 'img/f2_cones.webp'],
     ['lantern', 'img/niche_lantern.webp'], ['candles', 'img/niche_candles.webp']].map(async p => { tex[p[0]] = await load(p[1]).catch(() => null); }));
   const asp = (n) => (F2OBJ[n] || NO[n] || {}).asp || 1;
+  const FGARL = PAINTS && PAINTS.fire55garland ? await load(PAINTS.fire55garland).then(t => t.image && t.image.width > 1 ? t : null) : null;
   const FDECO = await load('img/f2_paint55.webp').then(t => t.image && t.image.width > 1 ? t.image : null);
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 16 / 9, 2, 5000), v = new THREE.Vector3();
   let built = null, Wc = 60, Hc = 34, Dv = 110, ey = 17, fullW = 1920, fullH = 1080, deco = {}, fire = null;
@@ -858,9 +859,9 @@ async function startFire2(host, style) {
       // 55": the hanging decorations re-painted inside the firelit scene; each card keeps its silhouette, its pixels come from the painting
       if (on && FDECO && Math.abs(B.W - 121.76) < 3 && style === 'stone' && !B.repainted) { B.repainted = true; const v3 = new THREE.Vector3();
         const pc = new THREE.PerspectiveCamera(30, 16 / 9, 2, 5000), k = 2 / Dv; pc.position.set(0, ey, Dv); pc.lookAt(0, ey, 0); pc.updateMatrixWorld(); pc.projectionMatrix.makePerspective((-B.W / 2) * k, (B.W / 2) * k, (B.H - ey) * k, (0 - ey) * k, 2, 5000);
-        Object.keys(B.D).forEach(key => { const m = B.D[key], img = m.material.map && m.material.map.image; if (!img || !/stocking/.test(key)) return; m.updateMatrixWorld(); const sc = m.userData.scale;
+        Object.keys(B.D).forEach(key => { const m = B.D[key], img = m.material.map && m.material.map.image; if (!img || !/stocking|garland/.test(key)) return; if (key === 'garland' && !FGARL && !/decorects=1/.test(QS)) return; m.updateMatrixWorld(); const sc = m.userData.scale;
           const corner = (x, y) => { v3.set(x, y, 0).applyMatrix4(m.matrixWorld).project(pc); return [(v3.x + 1) / 2 * FDECO.width, (1 - v3.y) / 2 * FDECO.height]; };
-          const tl = corner(-sc.w / 2, sc.h / 2), br = corner(sc.w / 2, -sc.h / 2), c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const x = c.getContext('2d');
+          const tl = corner(-sc.w / 2, sc.h / 2), br = corner(sc.w / 2, -sc.h / 2); (api.decoRects = api.decoRects || {})[key] = [tl, br, img.width, img.height]; if (key === 'garland' && FGARL) { const t = FGARL; t.colorSpace = THREE.SRGBColorSpace; m.material.map = soft(t); m.material.emissiveMap = t; m.material.needsUpdate = true; m.userData.repainted = true; m.userData.em = 1.0; return; } const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const x = c.getContext('2d');
           x.drawImage(img, 0, 0); x.globalCompositeOperation = 'source-in'; x.drawImage(FDECO, tl[0], tl[1], br[0] - tl[0], br[1] - tl[1], 0, 0, c.width, c.height);
           const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; m.material.map = soft(t); m.material.emissiveMap = t; m.material.emissiveIntensity = 0.55; m.material.needsUpdate = true; m.userData.repainted = true; }); } B.group.children.forEach(m => { if (m.userData.interior) m.visible = !on; });
       B.hole.material.map = on ? null : maskTex; B.hole.material.opacity = on ? 0 : 1; B.hole.material.needsUpdate = true;
@@ -895,7 +896,7 @@ async function startFire2(host, style) {
       inL.intensity = P * f * (1 + 0.16 * Math.sin(t * 6.3)); inR.intensity = P * f * (1 + 0.16 * Math.sin(t * 6.3 + 2.1)); inC.intensity = P * 0.6 * f * (1 + 0.1 * Math.sin(t * 4.7 + 1));
       cl.intensity = 6 * (0.9 + 0.06 * Math.sin(t * 9) + 0.04 * Math.sin(t * 23)) * fade;
       built.ember.material.opacity = Math.min(1, 0.5 * f + 0.08); amb.intensity = 0.25 * fade;
-      const em = (0.07 + 0.12 * f) * fade; Object.values(built.D).forEach(m => { m.material.emissiveIntensity = m.userData.repainted ? (0.45 + 0.15 * f) * fade : em; });
+      const em = (0.07 + 0.12 * f) * fade; Object.values(built.D).forEach(m => { m.material.emissiveIntensity = m.userData.repainted ? (m.userData.em || (0.45 + 0.15 * f)) * fade : em; });
       ren.render(scene, cam);
     }
   };
