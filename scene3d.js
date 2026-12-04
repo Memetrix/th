@@ -1162,18 +1162,21 @@ async function startNiche2(host) {
           const mm = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: PAINTX, alphaMap: at, alphaTest: 0.5, side: THREE.DoubleSide, emissive: 0xffe2c4, emissiveMap: PAINTX, emissiveIntensity: /^startlight/.test(n) ? 0.55 : /^candles/.test(n) ? 0.38 : /^lantern/.test(n) ? 0.45 : 0.16 })); // wax glows from its own flame
           mm.castShadow = !/^(candles|lantern)/.test(n); mm.receiveShadow = !/^(candles|lantern)/.test(n); /* a flame never shadows its own candle */ mm.customDistanceMaterial = new THREE.MeshDistanceMaterial({ alphaMap: at, alphaTest: 0.5 }); mm.userData.relief = n; g.add(mm); }); } // the photo itself carries a dim base exposure; the candles add their warm, flickering glow on top
       if (SHELFPASS) { lights.forEach(l => { l.intensity = 0; l.castShadow = false; }); bounce.intensity = 0; } }
-    let BEAUTYM = null;
+    let BEAUTYM = null; const RELIGHT = !/relight=0/.test(QS), RLU = { live: { value: null }, stat: { value: null }, res: { value: new THREE.Vector2(1, 1) } };
+    // relit photo: colour = photo x L(t) / L0, where L0 is our 3D lighting in the state the photo was painted from and L(t) the live lighting (each flame flickering and moving, real shadow maps); both rendered as plain irradiance each frame
+    const relightMat = mat => { mat.onBeforeCompile = s => { Object.assign(s.uniforms, { uLive: RLU.live, uStat: RLU.stat, uRes: RLU.res });
+      s.fragmentShader = 'uniform sampler2D uLive; uniform sampler2D uStat; uniform vec2 uRes;\n' + s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n{ vec2 su = gl_FragCoord.xy / uRes; vec3 la = texture2D(uLive, su).rgb, lb = texture2D(uStat, su).rgb; diffuseColor.rgb *= clamp((la + 0.003) / (lb + 0.003), 0.35, 2.5); }'); }; mat.needsUpdate = true; };
     if (V2 && V2BEAUTY) { // ultra-real pass: the lit 3D frame re-photographed by the image model, registered back to it, projected from the viewer camera onto every surface (light and shadow baked in)
       const pc = new THREE.PerspectiveCamera(30, 16 / 9, 2, 5000), Dp0 = viewCm(W), e0 = H * EYE, k = 2 / Dp0; pc.position.set(0, e0, Dp0); pc.lookAt(0, e0, 0); pc.updateMatrixWorld();
       pc.projectionMatrix.makePerspective((-W / 2) * k, (W / 2) * k, (H - e0) * k, (0 - e0) * k, 2, 5000); const v3 = new THREE.Vector3(); g.updateMatrixWorld(true);
-      BEAUTYM = new THREE.MeshBasicMaterial({ map: V2BEAUTY, toneMapped: false }); const BW = V2BEAUTYW ? new THREE.MeshBasicMaterial({ map: V2BEAUTYW, toneMapped: false }) : BEAUTYM; BW.color = BEAUTYM.color;   // walls and boards: the same photo with the objects removed, so nothing doubles when seen from the side
+      BEAUTYM = new THREE.MeshBasicMaterial({ map: V2BEAUTY, toneMapped: false }); const BW = V2BEAUTYW ? new THREE.MeshBasicMaterial({ map: V2BEAUTYW, toneMapped: false }) : BEAUTYM; BW.color = BEAUTYM.color; const BEAUTYC = BEAUTYM.clone(); BEAUTYC.color = BEAUTYM.color;   /* candle wax glows from inside: not relit (the light sits on its own top) */   // walls and boards: the same photo with the objects removed, so nothing doubles when seen from the side
       g.traverse(m => { if (!m.isMesh || m.userData.lip || !m.visible) return; const geo = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone(), P = geo.attributes.position, uv = new Float32Array(P.count * 2);
         for (let q = 0; q < P.count; q++) { v3.fromBufferAttribute(P, q).applyMatrix4(m.matrixWorld).project(pc); uv[q * 2] = (v3.x + 1) / 2; uv[q * 2 + 1] = (v3.y + 1) / 2; }
-        geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); m.geometry = geo; m.material = m.userData.v2 ? BEAUTYM : BW; m.castShadow = false; m.receiveShadow = false; });
-      lights.forEach(L => { L.castShadow = false; }); }
+        geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); m.geometry = geo; m.material = m.userData.v2 ? (RELIGHT && (m.userData.v2 === 'candles' || m.userData.glow) ? BEAUTYC : BEAUTYM) : BW; if (!RELIGHT) { m.castShadow = false; m.receiveShadow = false; } else if (!m.userData.v2) m.receiveShadow = true; });
+      if (RELIGHT) { relightMat(BEAUTYM); if (BW !== BEAUTYM) relightMat(BW); } else lights.forEach(L => { L.castShadow = false; }); }
     if (SHFLAT && PAINTX && PAINTX !== true) { g.children.forEach(m => { if (!m.userData.lip) m.visible = false; }); lights.forEach(L => { L.visible = false; });   // one flat picture on the glass
       const fp = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshBasicMaterial({ map: PAINTX, toneMapped: false })); fp.position.set(0, H / 2, 0.01); g.add(fp); wicks.length = 0; globe = null; }
-    scene.add(g); built = { group: g, lights, wicks: wicks.filter(w => !w.glow), painted: PROXY && !SHELFPASS, lit: LIT || (V2 && !!V2OBJ), levels, beauty: BEAUTYM }; api.wicks = built.wicks; api.globe = globe;
+    scene.add(g); built = { group: g, lights, wicks: wicks.filter(w => !w.glow), painted: PROXY && !SHELFPASS, lit: LIT || (V2 && !!V2OBJ), levels, beauty: BEAUTYM, relight: RELIGHT && BEAUTYM ? RLU : null }; api.wicks = built.wicks; api.globe = globe;
     api.frameProfile = { W, lip: lw, kind, shelves, depth: Dp };
     api.layout = { H, shelf: levels[1] || null, levels, items: items.map(o => ({ name: o.n, y0: o.y, y1: o.y + o.h, x0: o.x - o.w / 2, x1: o.x + o.w / 2, open: !!O[o.n].wicks && o.n !== 'lantern' })) };
   }
@@ -1204,11 +1207,28 @@ async function startNiche2(host) {
       built.lights.forEach((l, i) => { if (l.userData.glow) { l.intensity = (built.lit ? 700 : 260) * fade; return; }
         const f = 0.86 + 0.08 * Math.sin(t * 8.3 + i * 2.1) + 0.05 * Math.sin(t * 19.7 + i) + (Math.random() - 0.5) * 0.04; l.intensity = (built.lit ? 900 : built.painted ? 260 : 700) * f * fade;
         const p = built.wicks[i]; if (p) { if (built.painted && !built.lit) { const lv = built.levels.filter(y => y <= p.y).pop() || 0; l.position.set(p.x + Math.sin(t * 2.3 + i) * 0.2, lv - 0.4, p.z - 8); } else l.position.set(p.x + Math.sin(t * 2.3 + i) * 0.2, p.y + 1.2, p.z + 1.2); } }); // painted: the light sits just under the board top, so it glows up the wall behind and never makes a hot spot on the painted board
+      if (built.relight) { relightFrame(t, fade); return; }
       if (built.beauty) built.beauty.color.setScalar(fade * (0.985 + 0.008 * Math.sin(t * 8.3) + 0.005 * Math.sin(t * 19.7) + (Math.random() - 0.5) * 0.004));   // baked light: only a faint candle breathing
       const pm = built.lit ? 0.35 : built.painted ? 1.9 : 1; amb.intensity = 0.22 * pm * fade + 0.01; bounce.intensity = 9000 * pm * fade * (0.95 + 0.03 * Math.sin(t * 7.1));
       ren.render(scene, cam);
     }
   };
+  // ---- relit photo (variant E): two small irradiance renders per frame, then the photo multiplied by their ratio
+  let RT = null; const irr = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85, metalness: 0 }), bsz = new THREE.Vector2(), FLK = +(QS.match(/flick=([\d.]+)/) || [0, 1])[1];
+  function setLights(t, fade, live) { const pm = 0.35;
+    built.lights.forEach((l, i) => { if (l.userData.glow) { l.intensity = 700 * (live ? fade : 1); return; } const p = built.wicks[i]; if (!p) return;
+      let f = 0.86, dx = 0, dy = 0;
+      if (live) { const gust = Math.pow(Math.max(0, Math.sin(t * 0.37 + i * 1.7)), 14), A = FLK;   // each flame on its own: flicker, sway, now and then a draught bends it low
+        f = 0.86 + A * (0.07 * Math.sin(t * 8.3 + i * 2.1) + 0.05 * Math.sin(t * 19.7 + i * 0.7) + 0.03 * Math.sin(t * 31 + i * 3.3) + (Math.random() - 0.5) * 0.04 - 0.3 * gust);
+        dx = A * (0.35 * Math.sin(t * 2.3 + i) + 0.6 * gust * Math.sin(t * 5 + i)); dy = A * (0.15 * Math.sin(t * 3.1 + i * 2) - 0.4 * gust); f *= fade; }
+      l.intensity = 900 * Math.max(0.05, f); l.position.set(p.x + dx, p.y + 1.2 + dy, p.z + 1.2); });
+    amb.intensity = (0.22 * pm + 0.01) * (live ? fade : 1); bounce.intensity = 9000 * pm * 0.95 * (live ? fade : 1); }
+  function relightFrame(t, fade) {
+    ren.getDrawingBufferSize(bsz); const w = Math.max(64, bsz.x >> 1), h = Math.max(36, bsz.y >> 1);
+    if (!RT || RT[0].width !== w || RT[0].height !== h) { if (RT) RT.forEach(r => r.dispose()); RT = [0, 1].map(() => new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, magFilter: THREE.LinearFilter, minFilter: THREE.LinearFilter, depthBuffer: true })); }
+    const U = built.relight; U.res.value.copy(bsz); ren.shadowMap.autoUpdate = false; scene.overrideMaterial = irr;
+    [[RT[0], false], [RT[1], true]].forEach(([rt, live]) => { setLights(t, fade, live); ren.shadowMap.needsUpdate = true; ren.setRenderTarget(rt); ren.render(scene, cam); });
+    scene.overrideMaterial = null; ren.setRenderTarget(null); U.stat.value = RT[0].texture; U.live.value = RT[1].texture; built.beauty.color.setScalar(1); ren.render(scene, cam); }
   return api;
 }
 

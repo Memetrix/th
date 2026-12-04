@@ -6,8 +6,16 @@
 <p><span class=k>A</span>: one static painted picture shown flat on the screen (no 3D, no light changes). &nbsp;
 <span class=k>B</span>: the build before this one (one painting projected onto relief shapes). &nbsp;
 <span class=k>C</span>: the new build: detailed 3D models; all objects painted in one 4K image on a transparent background; the 6 objects that drifted were repainted one by one; the empty niche painted separately; assembled with real candle lights and shadows. &nbsp;
-<span class=k>D — now live</span>: C's lit 4K frame re-photographed by the image model in one prompt ("turn this into an ultra-realistic night photo, keep everything exactly where it is"), registered back onto the 3D frame, and projected onto the same 3D models with the light baked in. The walls carry the same photo with the objects removed, so nothing doubles when you look from the side. The candles still flicker live.</p>
+<span class=k>D</span>: C's lit 4K frame re-photographed by the image model in one prompt ("turn this into an ultra-realistic night photo, keep everything exactly where it is"), registered back onto the 3D frame, and projected onto the same 3D models with the light baked in. The walls carry the same photo with the objects removed, so nothing doubles when you look from the side. The candles still flicker live.</p>
 
+
+<h2>E: the same photo, relit live (now the default)</h2>
+<p>D's photo and fit are kept, but the light is no longer baked. Every frame the app renders our 3D shelf twice as plain light: once in the state the photo was made from, and once live, with each flame flickering on its own, swaying, and now and then bending low in a draught, plus real shadow maps. The photo is multiplied by the ratio. So the glow on the wall and the shadows of the objects breathe and sway with each flame while the picture stays photographic. Dimming and sleep relight the same way. The candle wax itself isn't relit (its light sits right on top of it).</p>
+<div class=g style="grid-template-columns:repeat(3,1fr)"><figure><video src="abc/E_app.mp4" controls loop muted playsinline autoplay></video><figcaption>E, natural (as shipped)</figcaption></figure>
+<figure><video src="abc/Ex_app.mp4" controls loop muted playsinline autoplay></video><figcaption>E, flicker exaggerated ×3 so the effect is obvious</figcaption></figure>
+<figure><video src="abc/E_room.mp4" controls loop muted playsinline autoplay></video><figcaption>E in the room, walk from 30° left to 30° right (ideal window)</figcaption></figure>
+<figure><img src="abc/E_seat.jpg"><figcaption>E, room, seat</figcaption></figure><figure><img src="abc/E_left30.jpg"><figcaption>E, room, 30° left</figcaption></figure><figure><video src="abc/Ex_room.mp4" controls loop muted playsinline autoplay></video><figcaption>E ×3 in the room</figcaption></figure></div>
+<p class=s>Cost on the TV: two extra small renders (half resolution) and shadow maps every frame. It's smooth in the browser here. It hasn't been tried on a real TV yet. If it stutters, add <code>?relight=0</code> to the address to get D back.</p>
 <h2>Did the painting stay on the 3D shapes (registration)?</h2>
 <p class=s>IoU = how well the painted object overlaps its own 3D model, seen from the viewer. 1.0 = perfect. When it is low, light, shadows and movement show the painting sliding off the shape.</p>
 <table><tr><th></th><th>mean IoU per object</th><th>what you see</th></tr>
@@ -21,7 +29,7 @@
 <div class=g><figure><a href="abc/A_still.jpg"><img src="abc/A_still.jpg"></a><figcaption>A: static painting</figcaption></figure>
 <figure><a href="abc/B_still.jpg"><img src="abc/B_still.jpg"></a><figcaption>B: previous build</figcaption></figure>
 <figure><a href="abc/C_still.jpg"><img src="abc/C_still.jpg"></a><figcaption>C: lit 3D</figcaption></figure>
-<figure><a href="abc/D_still.jpg"><img src="abc/D_still.jpg"></a><figcaption>D: ultra-real pass (live)</figcaption></figure></div>
+<figure><a href="abc/D_still.jpg"><img src="abc/D_still.jpg"></a><figcaption>D: ultra-real photo, light baked</figcaption></figure></div>
 
 <h2>10 seconds in the app (gentle movement on, as the app ships)</h2>
 <div class=g><figure><video src="abc/A_app.mp4" controls loop muted playsinline autoplay></video><figcaption>A</figcaption></figure>
