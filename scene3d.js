@@ -613,7 +613,8 @@ async function startWindow2(host) {
   const [tWood, tPlaster, tOak, back, frost] = await Promise.all([load('img/tex_paintwood.jpg'), load('img/tex_plaster.jpg'), load('img/tex_oak.jpg'), load('img/win_village.webp'), load('img/win_frost2.webp')]).then(a => a.map((t, i) => i < 3 ? rep(t) : t));
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 16 / 9, 2, 60000);
   const lightsTex = await Promise.all([0, 1, 2, 3].map(k => load('img/win_lights' + k + '.webp').catch(() => null)));
-  const NO = ((PAINTS && PAINTS.niche) || {}).objects || {}, tSnow = rep(await load('img/tex_snow.jpg'));
+  const NO = ((PAINTS && PAINTS.niche) || {}).objects || {}, tSnow = rep(await load('img/tex_snow.jpg')), WPAINTS = {};
+  if (PAINT.paint55 && !/winpass=1/.test(QS)) { const t = await load(PAINT.paint55); if (t.image && t.image.width > 1) WPAINTS['55'] = { tex: t }; }
   const tex = {}; await Promise.all([['sprig', 'img/win_sprig.webp'], ['bird', 'img/win_bird.webp'], ['lantern', 'img/niche_lantern.webp'], ['cedar', 'img/niche_cedar.webp']].map(async p => { tex[p[0]] = await load(p[1]); }));
   let built = null, Wc = 60, Hc = 34, Dv = 110, ey = 15, fullW = 1920, fullH = 1080;
   const v = new THREE.Vector3(), snowM = new THREE.Matrix4();
@@ -667,19 +668,38 @@ async function startWindow2(host) {
     { const geo = new THREE.PlaneGeometry(W + 40, zl0 - zl1, NX, NZ); geo.rotateX(-Math.PI / 2); const P = geo.attributes.position;
       // the front row is pulled down to the sill at the glass: the drift is a closed bank pressed against the pane, not a floating skin
       for (let i = 0; i < P.count; i++) { const x = P.getX(i), z = P.getZ(i) + (zl0 + zl1) / 2; P.setZ(i, z); P.setY(i, z > zl0 - 0.01 ? ly : ly + hAt(x, z)); }
-      geo.computeVertexNormals(); const sn = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tSnow, color: 0xdfe6f2, roughness: 0.78, emissive: 0x2c3446, emissiveMap: tSnow })); worldUV(sn, [60, 60]); sn.receiveShadow = true; g.add(sn); } // emissive: faint room light on the bank pressed against the pane
+      geo.computeVertexNormals(); const sn = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tSnow, color: 0xdfe6f2, roughness: 0.78, emissive: 0x2c3446, emissiveMap: tSnow })); worldUV(sn, [60, 60]); sn.receiveShadow = true; sn.userData.bank = true; g.add(sn); } // emissive: faint room light on the bank pressed against the pane
     // a little snow stuck to the lowest centimetre of the glass, with a soft uneven top edge (no crystals there)
     { const c = document.createElement('canvas'); c.width = 512; c.height = 32; const x = c.getContext('2d'); for (let i = 0; i < 512; i++) { const h = 10 + 8 * Math.abs(Math.sin(i * 0.05) * Math.sin(i * 0.013 + 1)) + Math.random() * 3; const gr = x.createLinearGradient(0, 32, 0, 32 - h); gr.addColorStop(0, 'rgba(235,240,250,.85)'); gr.addColorStop(1, 'rgba(235,240,250,0)'); x.fillStyle = gr; x.fillRect(i, 32 - h, 1, h); }
       const st = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, 2.2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, toneMapped: false, color: 0x9aa4b8 })); st.position.set(0, lw + 1.1, zg - 0.1); st.renderOrder = 39; g.add(st); }
     const base = ly + 3.6, wicks = [], X = Math.min(W, 130);
+    const WLAY = Math.abs(W - 121.76) < 3 ? '55' : null, WPAINT = WLAY && WPAINTS[WLAY], WPASS = /winpass=1/.test(QS);
+    if (WPASS || WPAINT) { // 55": the ledge objects as rough proxies (structure for the painter), or as masked cut-outs of the painted photo
+      const C = (c) => new THREE.MeshLambertMaterial({ color: c }), add = (geo, col, x, y, z, name, ry) => { const m = new THREE.Mesh(geo, C(col)); m.position.set(x, y, z); if (ry) m.rotation.y = ry; m.userData.obj = name; m.castShadow = true; g.add(m); return m; };
+      const lx = -0.27 * X, lz = -15, ly0 = ly + hAt(lx, lz) - 1, bx = 0.24 * X, bz = -19, by0 = ly + hAt(bx, bz) - 1, sx = -0.08 * X, sz0 = -10, sy0 = ly + hAt(sx, sz0) - 1;
+      add(new THREE.BoxGeometry(10, 14, 10), 0x1c1c1c, lx, ly0 + 7, lz, 'lantern'); add(new THREE.ConeGeometry(7, 4, 4), 0x1c1c1c, lx, ly0 + 16, lz, 'lantern', Math.PI / 4); add(new THREE.TorusGeometry(2.8, 0.4, 8, 20), 0x1c1c1c, lx, ly0 + 20.5, lz, 'lantern'); add(new THREE.CylinderGeometry(2.9, 2.9, 6, 20), 0xf1ead8, lx, ly0 + 4, lz, 'lantern');
+      { const b = add(new THREE.SphereGeometry(3.6, 20, 14), 0x8a6a4a, bx, by0 + 5, bz, 'bird'); b.scale.set(1.5, 1, 1); add(new THREE.SphereGeometry(2.3, 16, 12), 0xc4552a, bx - 3.6, by0 + 7.4, bz, 'bird'); }
+      { const sp = add(new THREE.SphereGeometry(1, 16, 10), 0x3e6b38, sx, sy0 + 1.5, sz0, 'sprig'); sp.scale.set(8, 1.6, 3); }
+      // icicles hanging from the outside of the frame head, just behind the glass (they cross the top edge of the view)
+      [-0.38, -0.12, 0.15, 0.33].forEach((f, i) => add(new THREE.ConeGeometry(0.8, 9 + i % 2 * 5, 10), 0xdfe9f2, f * W, H - lw - (4.5 + i % 2 * 2.5), -4, 'icicles').rotation.x = Math.PI);
+      wicks.push(new THREE.Vector3(lx, ly0 + 7.4, lz));
+      if (WPASS) { fz.visible = false; g.children.forEach(m => { if (m.material === fm || (m.material && m.material.map && m.material.map.isCanvasTexture && m.renderOrder >= 39)) m.visible = false; }); layers.forEach(L => { L.p.visible = false; }); }
+      else { // the painted photo (village, snow bank, lantern, sprig, robin, icicles) as the whole view behind the glass, exactly filling
+        // the screen from the viewer's eye; the 3D bank and proxies give way to it, frost, bars and snowfall stay live in front
+        const zd = 30000, f = (Dv + zd) / Dv; bk.material.map = WPAINT.tex; bk.material.needsUpdate = true;
+        bk.scale.set(W * f, H * f, 1); bk.position.set(0, ey + (H / 2 - ey) * f, -zd);
+        g.children.forEach(m => { if (m.userData.obj || m.userData.bank) m.visible = false; }); lit.forEach(L => { L.mesh.visible = false; L.on = 1e9; }); wicks.length = 0; }
+    }
+    if (!(WPASS || WPAINT)) {
     const place = [['lantern', 'niche', -0.27 * X, -15], ['bird', 'win', 0.24 * X, -19], ['sprig', 'win', -0.08 * X, -10]];
     if (W > 110) place.push(['cedar', 'niche', 0.4 * X, -11]);
     place.forEach(o => { const t = tex[o[0]], meta = o[1] === 'niche' ? (NO[o[0]] || {}) : (O[o[0]] || F2W[o[0]] || {}); if (!t || !meta.asp) return;
       const S0 = sz(o[0], meta.asp), h = S0.h, w = S0.w; if (base + h + 3 > H - lw) return;
       const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshLambertMaterial({ map: soft(t), transparent: true, premultipliedAlpha: true, alphaTest: 0.01, depthWrite: false, side: THREE.DoubleSide }));
-      const by = ly + hAt(o[2], o[3]) - 1.0; m.position.set(o[2], by + h / 2, o[3]); // sunk about 1 cm into the snow m.castShadow = true; m.receiveShadow = true; m.renderOrder = 10; m.userData.scale = { name: o[0], w, h };
+      const by = ly + hAt(o[2], o[3]) - 1.0; m.position.set(o[2], by + h / 2, o[3]); /* sunk about 1 cm into the snow */ m.castShadow = true; m.receiveShadow = true; m.renderOrder = 10; m.userData.scale = { name: o[0], w, h };
       m.customDistanceMaterial = new THREE.MeshDistanceMaterial({ map: t, alphaTest: 0.5 }); m.customDepthMaterial = new THREE.MeshDepthMaterial({ map: t, alphaTest: 0.5 }); g.add(m);
       if (meta.wicks) meta.wicks.forEach(p => wicks.push(new THREE.Vector3(o[2] - w / 2 + p[0] * w, by + h * (1 - p[1]) + 0.3, o[3] + 0.3))); });
+    }
     if (wicks[0]) cl.position.copy(wicks[0]).add(new THREE.Vector3(0, 2, 3));
     moon.position.set(-W * 1.5, H * 3 + 200, -600); moon.target.position.set(0, 0, -15);
     Object.assign(moon.shadow.camera, { left: -W, right: W, top: H * 2, bottom: -H, near: 10, far: 2000 }); moon.shadow.camera.updateProjectionMatrix();
@@ -694,7 +714,8 @@ async function startWindow2(host) {
     THREE, ren, cam, D: { id: 'window', kind: 'window', name: 'Frosty window', open: null, sDepth: 0, flames: [] }, G: { flames: [], snow: null }, wicks: [], mugTop: null,
     dispose() { ren.dispose(); canvas.remove(); },
     resize(w, h, scale) { ren.setPixelRatio(scale || 1); ren.setSize(w, h, false); canvas.style.width = w + 'px'; canvas.style.height = h + 'px'; fullW = w; fullH = h; },
-    setScreen(wcm, hcm) { Wc = wcm; Hc = hcm; Dv = viewCm(wcm); ey = hcm * EYE; build(); project(0, ey); },
+    setScreen(wcm, hcm) { Wc = wcm; Hc = hcm; Dv = viewCm(wcm); ey = hcm * EYE; build(); project(0, ey);
+      if (/winpass=1/.test(QS) && !window.PASS) { moon.intensity = 0.6; fill.intensity = 1.6; cl.intensity = 0; ren.shadowMap.enabled = false; ren.setPixelRatio(1); ren.setSize(3840, 2160, false); ren.render(scene, cam); window.PASS = canvas.toDataURL('image/png'); } },
     view() {}, frameXY() { return [0.5, 0.5]; },
     screen(x, y, z) { v.set(x, y, z).project(cam); return [(v.x + 1) / 2 * fullW, (1 - v.y) / 2 * fullH, v.z]; },
     pxPerCm(z) { const a = api.screen(0, 10, z), b = api.screen(10, 10, z); return (b[0] - a[0]) / 10; },
@@ -747,6 +768,7 @@ async function startFire2(host, style) {
   const tex = {}; await Promise.all([['garland', 'img/f2_garland.webp'], ['stocking1', 'img/f2_stocking1.webp'], ['stocking2', 'img/f2_stocking2.webp'], ['cones', 'img/f2_cones.webp'],
     ['lantern', 'img/niche_lantern.webp'], ['candles', 'img/niche_candles.webp']].map(async p => { tex[p[0]] = await load(p[1]).catch(() => null); }));
   const asp = (n) => (F2OBJ[n] || NO[n] || {}).asp || 1;
+  const FDECO = await load('img/f2_paint55.webp').then(t => t.image && t.image.width > 1 ? t.image : null);
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 16 / 9, 2, 5000), v = new THREE.Vector3();
   let built = null, Wc = 60, Hc = 34, Dv = 110, ey = 17, fullW = 1920, fullH = 1080, deco = {}, fire = null;
   // light: two fire lights a little out of phase (moving reflections on the walls and trim), one for the candles, a trace of room fill
@@ -832,7 +854,15 @@ async function startFire2(host, style) {
     fireBox() { const B = built; return { z: B.zF, w: 2 * (B.halfW(B.zF) - 2), h: B.topY(B.zF) - B.tw - 1, opening: [B.W, B.H], depth: B.dep }; },
     // generated fire: the clip is the whole firebox (walls, logs, fire) filmed from the viewer's eye; it fills the opening and the
     // 3D keeps only the frame lip, the decorations and the light they get from the fire
-    setGenFire(on, bed) { const B = built; if (!B) return; B.gen = !!on; B.group.children.forEach(m => { if (m.userData.interior) m.visible = !on; });
+    setGenFire(on, bed) { const B = built; if (!B) return; B.gen = !!on;
+      // 55": the hanging decorations re-painted inside the firelit scene; each card keeps its silhouette, its pixels come from the painting
+      if (on && FDECO && Math.abs(B.W - 121.76) < 3 && style === 'stone' && !B.repainted) { B.repainted = true; const v3 = new THREE.Vector3();
+        const pc = new THREE.PerspectiveCamera(30, 16 / 9, 2, 5000), k = 2 / Dv; pc.position.set(0, ey, Dv); pc.lookAt(0, ey, 0); pc.updateMatrixWorld(); pc.projectionMatrix.makePerspective((-B.W / 2) * k, (B.W / 2) * k, (B.H - ey) * k, (0 - ey) * k, 2, 5000);
+        Object.keys(B.D).forEach(key => { const m = B.D[key], img = m.material.map && m.material.map.image; if (!img || !/stocking/.test(key)) return; m.updateMatrixWorld(); const sc = m.userData.scale;
+          const corner = (x, y) => { v3.set(x, y, 0).applyMatrix4(m.matrixWorld).project(pc); return [(v3.x + 1) / 2 * FDECO.width, (1 - v3.y) / 2 * FDECO.height]; };
+          const tl = corner(-sc.w / 2, sc.h / 2), br = corner(sc.w / 2, -sc.h / 2), c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const x = c.getContext('2d');
+          x.drawImage(img, 0, 0); x.globalCompositeOperation = 'source-in'; x.drawImage(FDECO, tl[0], tl[1], br[0] - tl[0], br[1] - tl[1], 0, 0, c.width, c.height);
+          const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; m.material.map = soft(t); m.material.emissiveMap = t; m.material.emissiveIntensity = 0.55; m.material.needsUpdate = true; m.userData.repainted = true; }); } B.group.children.forEach(m => { if (m.userData.interior) m.visible = !on; });
       B.hole.material.map = on ? null : maskTex; B.hole.material.opacity = on ? 0 : 1; B.hole.material.needsUpdate = true;
       if (on) { B.hole.geometry.dispose(); B.hole.geometry = new THREE.PlaneGeometry(B.W, B.H); B.hole.position.set(0, B.H / 2, -0.05); B.hole.visible = true;
         fire = { x0: -B.W / 2, y0: 0, x1: B.W / 2, y1: B.H, z: -0.05, logLen: bed || 40 }; placeDeco(); } },
@@ -865,7 +895,7 @@ async function startFire2(host, style) {
       inL.intensity = P * f * (1 + 0.16 * Math.sin(t * 6.3)); inR.intensity = P * f * (1 + 0.16 * Math.sin(t * 6.3 + 2.1)); inC.intensity = P * 0.6 * f * (1 + 0.1 * Math.sin(t * 4.7 + 1));
       cl.intensity = 6 * (0.9 + 0.06 * Math.sin(t * 9) + 0.04 * Math.sin(t * 23)) * fade;
       built.ember.material.opacity = Math.min(1, 0.5 * f + 0.08); amb.intensity = 0.25 * fade;
-      const em = (0.07 + 0.12 * f) * fade; Object.values(built.D).forEach(m => { m.material.emissiveIntensity = em; });
+      const em = (0.07 + 0.12 * f) * fade; Object.values(built.D).forEach(m => { m.material.emissiveIntensity = m.userData.repainted ? (0.45 + 0.15 * f) * fade : em; });
       ren.render(scene, cam);
     }
   };

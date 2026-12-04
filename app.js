@@ -27,6 +27,7 @@ if (/frame=(\w+)/.test(QS)) S.frame = RegExp.$1;
 if (/drift=0/.test(QS)) S.drift = false;
 if (/dist=(\w+)/.test(QS)) S.dist = RegExp.$1;
 if (/fire=(gen|film)/.test(QS)) S.fireSrc = RegExp.$1;
+if (/deco=0/.test(QS)) { S.dGarland = S.dStockings = S.dCandles = S.dCones = false; }
 if (!S.welcomed) S.mode = 'fit'; // the welcome card sits over the whole cozy room
 var RENDER = /render=1/.test(QS); // layout render used as the structure reference for the painted hero image
 if (RENDER) { S.mode = 'fit'; S.welcomed = true; S.dGarland = S.dStockings = S.dCandles = S.dWreath = S.dTree = false; S.dWindow = true; }
