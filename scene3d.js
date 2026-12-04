@@ -904,7 +904,7 @@ async function startNiche2(host) {
   ren.shadowMap.enabled = true; ren.shadowMap.type = THREE.PCFSoftShadowMap;
   const load = loadTex, rep = (t) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
   const [tPlaster, tOak] = (await Promise.all([load('img/tex_plaster.jpg'), load('img/tex_oak.jpg')])).map(rep);
-  const SHELFPASS = /shelfpass=1/.test(QS), PAINT55 = SHELFPASS ? true : (PAINT.paint55 ? await load(PAINT.paint55) : null);
+  const SHELFPASS = /shelfpass=1/.test(QS), PAINTL = {}; await Promise.all(['27', '55'].map(async k => { PAINTL[k] = SHELFPASS ? true : (PAINT['paint' + k] ? await load(PAINT['paint' + k]) : null); }));
   const tex = {}, nrm = {}; await Promise.all(Object.keys(O).map(async n => { tex[n] = await load('img/niche_' + n + '.webp'); if (tex[n].image && tex[n].image.width > 1) try { nrm[n] = reliefNormal(tex[n].image); } catch (e) {} }));
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 16 / 9, 2, 5000), v = new THREE.Vector3();
   const amb = new THREE.HemisphereLight(0x6a7088, 0x1a120c, 0.22); scene.add(amb);
@@ -927,9 +927,9 @@ async function startNiche2(host) {
     box(-W / 2 - 3, W / 2 + 3, H, H + 3, -Dp, -2, tPlaster, [70, 70], 0x7a746c);
     // shelf heights: evenly split; each oak board 2.5 cm on black steel brackets near its ends
     let levels = [0]; for (let i = 1; i < shelves; i++) levels.push(Math.round(H * i / shelves));
-    const PROXY = PAINT55 && Math.abs(W - 121.76) < 3;
+    const LAY = W < 70 ? '27' : Math.abs(W - 121.76) < 3 ? '55' : null, PAINTX = LAY && PAINTL[LAY], PROXY = !!PAINTX;
     // the painted 55" shelf has two floating oak boards (measured on the painting): the lower one 9 cm above the niche floor
-    if (PROXY) { levels = [9.1, 36.2]; box(-W / 2, W / 2, 6.6, 9.1, -Dp, -1, tOak, [90, 60], 0xc8b8a8); }
+    if (PROXY && LAY === '55') { levels = [9.1, 36.2]; box(-W / 2, W / 2, 6.6, 9.1, -Dp, -1, tOak, [90, 60], 0xc8b8a8); }
     levels.slice(PROXY ? 1 : 1).forEach(y => { box(-W / 2, W / 2, y - 2.5, y, -Dp, -3, tOak, [90, 60], 0xc8b8a8);
       [-W * 0.36, W * 0.36].forEach(x => { const br = new THREE.Mesh(new THREE.BoxGeometry(0.6, 6, Dp * 0.6), fm); br.position.set(x, y - 2.5 - 3, -Dp + Dp * 0.3); br.castShadow = true; br.visible = !PROXY; g.add(br);
         const ar = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.2, Dp * 0.8), fm); ar.position.set(x, y - 3.1, -Dp + Dp * 0.4); ar.visible = !PROXY; g.add(ar); /* the painting has its own brackets */ }); });
@@ -942,6 +942,24 @@ async function startNiche2(host) {
       const prism = (w, h, d) => { const sh = new THREE.Shape(); sh.moveTo(-w / 2, 0); sh.lineTo(w / 2, 0); sh.lineTo(0, h); sh.lineTo(-w / 2, 0); const ge = new THREE.ExtrudeGeometry(sh, { depth: d, bevelEnabled: false }); ge.translate(0, 0, -d / 2); return ge; };
       const cyl = (r, h, n) => new THREE.CylinderGeometry(r, r, h, n || 24), Bx = (w, h, d) => new THREE.BoxGeometry(w, h, d), sph = (r) => new THREE.SphereGeometry(r, 24, 16);
       const y0 = levels[0], y1 = levels[1];
+      if (LAY === '27') {
+        // 27" shadow box, 20 cm deep, one row: nutcracker at the back left, two pillar candles well clear of everything, gingerbread house,
+        // snow globe in front of a small bottle-brush tree, baubles and a little swag in front
+        add(cyl(4, 1.4), 0x1d3d24, -21, y0 + 0.7, -14, 'nutcracker'); add(cyl(2.9, 14), 0xb0262a, -21, y0 + 8.4, -14, 'nutcracker'); add(sph(2.7), 0xe8c8a8, -21, y0 + 17.9, -14, 'nutcracker'); add(cyl(2.5, 5.5), 0x151515, -21, y0 + 22.4, -14, 'nutcracker');
+        [[-8, -7, 12], [-1.5, -4, 8]].forEach(c => { add(cyl(3.75, c[2]), 0xf1ead8, c[0], y0 + c[2] / 2, c[1], 'candles'); wicks.push(new THREE.Vector3(c[0], y0 + c[2] + 0.4, c[1])); });
+        add(Bx(13, 8, 10), 0x9a5a2e, 11, y0 + 4, -13, 'gingerbread'); add(prism(10.5, 5, 14.5), 0xf3efe6, 11, y0 + 8, -13, 'gingerbread', 0, Math.PI / 2);
+        add(cyl(4, 6), 0xa02020, 23, y0 + 3, -16, 'minitree'); add(new THREE.ConeGeometry(5.5, 12, 20), 0x2f5a32, 23, y0 + 12, -16, 'minitree');
+        add(cyl(4.4, 3.2), 0x4a2e1e, 21, y0 + 1.6, -6, 'snowglobe'); add(sph(4.6), 0xcfe0ee, 21, y0 + 7.6, -6, 'snowglobe'); globe = { x: 21, y: y0 + 7.6, r: 4.3, z: -1.4 };
+        [[4, -3], [8, -2.2]].forEach((b, i) => add(sph(2.6), [0xb3242a, 0xc9a24a][i], b[0], y0 + 2.6, b[1], 'baubles'));
+        api.proxyNames = ['nutcracker', 'candles', 'gingerbread', 'minitree', 'snowglobe', 'baubles'];
+      // live effects sit exactly on the painted objects: wick tips, globe and star centre measured on the registered painting (px of the 3840 frame)
+      if (!SHELFPASS) { const pc = new THREE.PerspectiveCamera(30, 16 / 9, 2, 5000), Dp0 = viewCm(W), e0 = H * EYE, k = 2 / Dp0; pc.position.set(0, e0, Dp0); pc.lookAt(0, e0, 0); pc.updateMatrixWorld();
+        pc.projectionMatrix.makePerspective((-W / 2) * k, (W / 2) * k, (H - e0) * k, (0 - e0) * k, 2, 5000); pc.projectionMatrixInverse.copy(pc.projectionMatrix).invert();
+        const at = (sx, sy, z) => { const p = new THREE.Vector3(sx / 1920 - 1, 1 - sy / 1080, 0.5).unproject(pc), d = p.sub(pc.position), t = (z - pc.position.z) / d.z; return pc.position.clone().add(d.multiplyScalar(t)); };
+        const M = PAINT.paint27fx || {}; wicks.length = 0; (M.wicks || []).forEach(w => wicks.push(at(w[0], w[1], w[2])));
+        (M.glow || []).forEach(w => wicks.push(Object.assign(at(w[0], w[1], w[2]), { glow: true })));
+        if (M.globe) { const c = at(M.globe[0], M.globe[1], M.globe[3]), e = at(M.globe[0] + M.globe[2], M.globe[1], M.globe[3]); globe = { x: c.x, y: c.y, r: e.x - c.x, z: c.z + 0.5 }; } }
+      } else {
       // bottom shelf
       add(cyl(4.5, 1.5), 0x1d3d24, -52, y0 + 0.75, -22, 'nutcracker'); add(cyl(3.1, 15), 0xb0262a, -52, y0 + 9, -22, 'nutcracker'); add(sph(3), 0xe8c8a8, -52, y0 + 19.5, -22, 'nutcracker'); add(cyl(2.8, 6), 0x151515, -52, y0 + 24.5, -22, 'nutcracker');
       [[-34, -9, 15], [-26.5, -13, 12], [-29.5, -4.5, 9]].forEach(c => { add(cyl(3.75, c[2]), 0xf1ead8, c[0], y0 + c[2] / 2, c[1], 'candles'); wicks.push(new THREE.Vector3(c[0], y0 + c[2] + 0.4, c[1])); });
@@ -970,6 +988,7 @@ async function startNiche2(host) {
         (M.glow || []).forEach(w => wicks.push(Object.assign(at(w[0], w[1], w[2]), { glow: true })));
         if (M.globe) { const c = at(M.globe[0], M.globe[1], M.globe[3]), e = at(M.globe[0] + M.globe[2], M.globe[1], M.globe[3]); globe = { x: c.x, y: c.y, r: e.x - c.x, z: c.z + 0.5 }; } }
       api.proxyNames = ['nutcracker', 'candles', 'gingerbread', 'snowglobe', 'lantern', 'minitree', 'sprigs', 'baubles', 'gifts', 'sled', 'cookies', 'church', 'startlight', 'angel'];
+      }
     }
     // pack the rows: unique objects, tall ones at the back, short ones in front, overlapping in depth like a real shelf
     const want = W - 2 * lw - 4, rowsIn = levels.map((y, li) => ({ y, clear: (li + 1 < levels.length ? levels[li + 1] - 2.5 : H - lw) - y, list: [], width: 0 }));
@@ -1018,7 +1037,7 @@ async function startNiche2(host) {
         // proxies whose painted silhouette differs from the primitive would show their edges under the candle light: they stay invisible
         // (layout, contact and measurements only); the painting lives on the niche surfaces, lit by the candles
         if (m.userData.obj) { m.material = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }); m.castShadow = m.receiveShadow = false; return; }
-        m.castShadow = false; m.material = new THREE.MeshLambertMaterial({ map: PAINT55, emissive: 0xffe2c4, emissiveMap: PAINT55, emissiveIntensity: 0.42 }); }); // the photo itself carries a dim base exposure; the candles add their warm, flickering glow on top
+        m.castShadow = false; m.material = new THREE.MeshLambertMaterial({ map: PAINTX, emissive: 0xffe2c4, emissiveMap: PAINTX, emissiveIntensity: 0.42 }); }); // the photo itself carries a dim base exposure; the candles add their warm, flickering glow on top
       if (SHELFPASS) { lights.forEach(l => { l.intensity = 0; l.castShadow = false; }); bounce.intensity = 0; } }
     scene.add(g); built = { group: g, lights, wicks: wicks.filter(w => !w.glow), painted: PROXY && !SHELFPASS, levels }; api.wicks = built.wicks; api.globe = globe;
     api.frameProfile = { W, lip: lw, kind, shelves, depth: Dp };
