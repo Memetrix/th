@@ -1,45 +1,54 @@
-<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Shelf 55″: A / B / C</title>
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Shelf 55″: A / B / C / D</title>
 <style>body{font:15px/1.45 system-ui;background:#111;color:#ddd;margin:24px;max-width:1500px}h2{margin-top:40px;border-top:1px solid #333;padding-top:20px}
-.g{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.g figure{margin:0}.g img,.g video{width:100%;display:block;background:#000}figcaption{font-size:13px;color:#aaa;margin-top:4px}
+.g{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.g figure{margin:0}.g img,.g video{width:100%;display:block;background:#000}figcaption{font-size:13px;color:#aaa;margin-top:4px}
 .k{font-weight:700;color:#fff}table{border-collapse:collapse}td,th{border:1px solid #444;padding:4px 8px;text-align:left}.ok{color:#8d8}.bad{color:#e88}.s{color:#aaa}pre{white-space:pre-wrap;background:#1b1b1b;padding:10px;font-size:13px}</style>
-<h1>Christmas shelf, 55″: three variants side by side</h1>
+<h1>Christmas shelf, 55″: four variants side by side</h1>
 <p><span class=k>A</span>: one static painted picture shown flat on the screen (no 3D, no light changes). &nbsp;
 <span class=k>B</span>: the build before this one (one painting projected onto relief shapes). &nbsp;
-<span class=k>C</span>: the new build: detailed 3D models; all objects painted in one 4K image on a transparent background; the 6 objects that drifted were repainted one by one; the empty niche painted separately; assembled with real candle lights and shadows.</p>
+<span class=k>C</span>: the new build: detailed 3D models; all objects painted in one 4K image on a transparent background; the 6 objects that drifted were repainted one by one; the empty niche painted separately; assembled with real candle lights and shadows. &nbsp;
+<span class=k>D — now live</span>: C's lit 4K frame re-photographed by the image model in one prompt ("turn this into an ultra-realistic night photo, keep everything exactly where it is"), registered back onto the 3D frame, and projected onto the same 3D models with the light baked in. The walls carry the same photo with the objects removed, so nothing doubles when you look from the side. The candles still flicker live.</p>
 
 <h2>Did the painting stay on the 3D shapes (registration)?</h2>
 <p class=s>IoU = how well the painted object overlaps its own 3D model, seen from the viewer. 1.0 = perfect. When it is low, light, shadows and movement show the painting sliding off the shape.</p>
 <table><tr><th></th><th>mean IoU per object</th><th>what you see</th></tr>
 <tr><td>A</td><td>—</td><td>Nothing to register: it is a flat picture. Nothing moves, the candles don't flicker, and it doesn't react to light.</td></tr>
 <tr><td>B</td><td class=bad>0.34</td><td>The painted objects drifted from the shapes they sit on, so the relief and shadows are in the wrong places. This is why it looked muddy and "wrong".</td></tr>
+<tr><td>D</td><td class=ok>1–4 px (≤0.3 cm)</td><td>The ultra-real photo was registered to the 3D frame with a smooth per-object warp: before, objects were up to 58 px off (the model squeezed the lower shelf ~2.5% vertically); after, every object is within 1–4 px. Maximum local stretch of the warp: 1.9% horizontal, 6.3% vertical (that peak is on the wall between the two shelves, not on an object).</td></tr>
 <tr><td>C</td><td class=ok>0.90</td><td>Every object is within a few pixels of its model, so lights, shadows and movement stay attached to the objects.</td></tr></table>
 <p class=s>Variant C, per object (after the fit): gifts 0.96 · church 0.96 · baubles 0.96 · snow globe 0.94 · candles 0.93 · angel 0.91 · sled 0.91 · mini tree 0.90 · gingerbread house 0.89 · cookies 0.89 · paper star 0.88 · nutcracker 0.85 · lantern 0.81 · pine sprigs 0.76</p>
 
 <h2>Stills in the app (55″, seen from the seat)</h2>
 <div class=g><figure><a href="abc/A_still.jpg"><img src="abc/A_still.jpg"></a><figcaption>A: static painting</figcaption></figure>
 <figure><a href="abc/B_still.jpg"><img src="abc/B_still.jpg"></a><figcaption>B: previous build</figcaption></figure>
-<figure><a href="abc/C_still.jpg"><img src="abc/C_still.jpg"></a><figcaption>C: new build</figcaption></figure></div>
+<figure><a href="abc/C_still.jpg"><img src="abc/C_still.jpg"></a><figcaption>C: lit 3D</figcaption></figure>
+<figure><a href="abc/D_still.jpg"><img src="abc/D_still.jpg"></a><figcaption>D: ultra-real pass (live)</figcaption></figure></div>
 
 <h2>10 seconds in the app (gentle movement on, as the app ships)</h2>
 <div class=g><figure><video src="abc/A_app.mp4" controls loop muted playsinline autoplay></video><figcaption>A</figcaption></figure>
 <figure><video src="abc/B_app.mp4" controls loop muted playsinline autoplay></video><figcaption>B</figcaption></figure>
-<figure><video src="abc/C_app.mp4" controls loop muted playsinline autoplay></video><figcaption>C</figcaption></figure></div>
+<figure><video src="abc/C_app.mp4" controls loop muted playsinline autoplay></video><figcaption>C</figcaption></figure>
+<figure><video src="abc/D_app.mp4" controls loop muted playsinline autoplay></video><figcaption>D</figcaption></figure></div>
 
 <h2>Room simulator: 55″ TV on the wall, room lights dimmed</h2>
 <p class=s>Seen from the seat (3 m) and from 30° to the left.</p>
-<div class=g><figure><img src="abc/A_seat.jpg"><figcaption>A, seat</figcaption></figure><figure><img src="abc/B_seat.jpg"><figcaption>B, seat</figcaption></figure><figure><img src="abc/C_seat.jpg"><figcaption>C, seat</figcaption></figure>
-<figure><img src="abc/A_left30.jpg"><figcaption>A, 30° left</figcaption></figure><figure><img src="abc/B_left30.jpg"><figcaption>B, 30° left</figcaption></figure><figure><img src="abc/C_left30.jpg"><figcaption>C, 30° left</figcaption></figure></div>
+<div class=g><figure><img src="abc/A_seat.jpg"><figcaption>A, seat</figcaption></figure><figure><img src="abc/B_seat.jpg"><figcaption>B, seat</figcaption></figure><figure><img src="abc/C_seat.jpg"><figcaption>C, seat</figcaption></figure><figure><img src="abc/D_seat.jpg"><figcaption>D, seat</figcaption></figure>
+<figure><img src="abc/A_left30.jpg"><figcaption>A, 30° left</figcaption></figure><figure><img src="abc/B_left30.jpg"><figcaption>B, 30° left</figcaption></figure><figure><img src="abc/C_left30.jpg"><figcaption>C, 30° left</figcaption></figure><figure><img src="abc/D_left30.jpg"><figcaption>D, 30° left</figcaption></figure></div>
 <p class=s>A 10-second walk from 30° left to 30° right. This uses the simulator's "ideal portal" mode, which shows what a perfect window would look like from each position. A real flat TV can't do this, but it shows whether each variant holds together as a 3D space.</p>
 <div class=g><figure><video src="abc/A_room.mp4" controls loop muted playsinline autoplay></video><figcaption>A</figcaption></figure>
 <figure><video src="abc/B_room.mp4" controls loop muted playsinline autoplay></video><figcaption>B</figcaption></figure>
-<figure><video src="abc/C_room.mp4" controls loop muted playsinline autoplay></video><figcaption>C</figcaption></figure></div>
+<figure><video src="abc/C_room.mp4" controls loop muted playsinline autoplay></video><figcaption>C</figcaption></figure>
+<figure><video src="abc/D_room.mp4" controls loop muted playsinline autoplay></video><figcaption>D</figcaption></figure></div>
 
 <h2>Honest verdict</h2>
-<ul><li><b>Registration:</b> C held and B did not (0.90 vs 0.34). A is flat, so the question doesn't apply.</li>
+<ul><li><b>D is the best so far:</b> it looks like a real night photo (wax glows by the flames, soft shadows, warm bounce, grain) and it stays on the 3D. It is a baked photo, so the candle light on the wall doesn't move with the flames; only the flames themselves and a faint breathing are live. Seen far off to the side (an ideal window, not possible on a flat TV), the edges of objects can smear a little.</li><li><b>Registration:</b> C held and B did not (0.90 vs 0.34). A is flat, so the question doesn't apply.</li>
 <li><b>As a single photo,</b> A is still the most convincing picture. It is sharp and evenly lit, but it is daylight-neutral and lifeless: no flicker, no warm candle light, no depth when it moves.</li>
 <li><b>C is the first 3D version where nothing slides:</b> shadows fall from the real candles, the star lamp lights the wall, and the gentle movement keeps every object glued to its shape. It still reads a little "rendered" in places: streaks on the sides of the candles, slightly jagged star points, and the lantern and pine sprigs are the weakest fits.</li>
 <li><b>B should be retired.</b></li></ul>
 
+<h2>Inputs for D</h2>
+<div class=g><figure><a href="abc/d_in.jpg"><img src="abc/d_in.jpg"></a><figcaption>INPUT: C rendered at 3840×2160</figcaption></figure><figure><a href="abc/d_out.jpg"><img src="abc/d_out.jpg"></a><figcaption>OUTPUT: ultra-real photo (before registration)</figcaption></figure><figure><a href="abc/d_clean.jpg"><img src="abc/d_clean.jpg"></a><figcaption>OUTPUT 2: same photo, objects removed (for the walls)</figcaption></figure></div>
+<pre>1. Turn this image into an ultra-realistic photograph of the same scene. Keep EVERYTHING exactly where it is: the same framing, the same black frame edge, the same wall niche, the two oak shelves and brackets, and every object with exactly the same silhouette, size, proportions and position (the image is the layout; do not move, resize, add or remove anything). Make it look like a real photo taken at night with a full-frame camera on a tripod, 90 mm lens, from 3 metres: real materials (wax, glass, painted wood, ceramic, paper, iron, pine needles, oak grain, matte plaster), warm candlelight from the lit candles and the glowing paper star as the only light, soft penumbra shadows, warm bounce light from the wall and shelves onto the objects, gentle falloff into darker corners, translucent glowing wax near each flame, subtle glass reflections on the snow globe and baubles, natural exposure, fine natural film grain, slight lens softness. No CGI look, no illustration, no text.  (gpt-image-2.5-flare, 3840×2160, quality max, $0.50)
+2. Edit this exact photograph: remove every object from the shelves (...) and show the empty niche behind them. Keep EVERYTHING else exactly the same: the same framing, the black frame edge, the plaster walls, the two oak shelf boards and the black brackets, the same warm candlelit lighting (...), the soft warm glow pools and the soft shadows on the back wall. Fill where objects were with the matching wall and wood (...)  (quality max, $0.50)</pre>
 <h2>Inputs for C (exactly what the image model received)</h2>
 <div class=g><figure><a href="abc/in_pass.jpg"><img src="abc/in_pass.jpg"></a><figcaption>1. INPUT: render of the detailed models from the viewer camera, 3840×2160</figcaption></figure>
 <figure><a href="abc/in_objects.jpg"><img src="abc/in_objects.jpg"></a><figcaption>1. OUTPUT: all objects in one image, transparent background (shown on grey)</figcaption></figure>

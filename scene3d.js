@@ -939,6 +939,7 @@ async function startNiche2(host) {
   // v2 (55"): detailed real-size models, painted as one picture from the viewer camera on a transparent background; the niche painted on its own
   const SHFLAT = /shelfflat=1/.test(QS), NOV2 = /[?&]v2=0/.test(QS) || SHFLAT;   /* A/B/C comparison: shelfflat=1 = one static painted picture, v2=0 = the previous build */
   const V2NP = /v2niche=1/.test(QS), V2PASS = /v2pass=1/.test(QS) || V2NP, V2ID = /v2id=1/.test(QS), V2MODS = (V2PASS || V2ID || (PAINT.v2obj55 && !NOV2)) ? await import('./shelfmodels.js') : null;
+  const V2BEAUTY = PAINT.v2beauty55 && !NOV2 && !V2PASS && !V2ID && !/beauty=0/.test(QS) ? await load(PAINT.v2beauty55) : null, V2BEAUTYW = V2BEAUTY && PAINT.v2beauty55wall ? await load(PAINT.v2beauty55wall) : null;
   const V2OBJ = PAINT.v2obj55 && !NOV2 && !V2PASS && !V2ID ? await load(PAINT.v2obj55) : null, V2NICHE = PAINT.v2niche55 && !NOV2 && !V2PASS && !V2ID ? await load(PAINT.v2niche55) : null;
   await Promise.all(['27', '43', '55', '85'].map(async k => { PAINTL[k] = SHELFPASS ? true : (PAINT['paint' + k] ? await load(PAINT['paint' + k]) : null);
     if (!SHELFPASS && PAINT['clean' + k]) { CLEANL[k] = await load(PAINT['clean' + k]); const mt = await load(PAINT['mask' + k]); if (mt.image && mt.image.width > 1) { const c = document.createElement('canvas'); c.width = 960; c.height = 540; const x = c.getContext('2d'); x.drawImage(mt.image, 0, 0, 960, 540); MASKL[k] = x.getImageData(0, 0, 960, 540).data; } } }));
@@ -1161,9 +1162,18 @@ async function startNiche2(host) {
           const mm = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: PAINTX, alphaMap: at, alphaTest: 0.5, side: THREE.DoubleSide, emissive: 0xffe2c4, emissiveMap: PAINTX, emissiveIntensity: /^startlight/.test(n) ? 0.55 : /^candles/.test(n) ? 0.38 : /^lantern/.test(n) ? 0.45 : 0.16 })); // wax glows from its own flame
           mm.castShadow = !/^(candles|lantern)/.test(n); mm.receiveShadow = !/^(candles|lantern)/.test(n); /* a flame never shadows its own candle */ mm.customDistanceMaterial = new THREE.MeshDistanceMaterial({ alphaMap: at, alphaTest: 0.5 }); mm.userData.relief = n; g.add(mm); }); } // the photo itself carries a dim base exposure; the candles add their warm, flickering glow on top
       if (SHELFPASS) { lights.forEach(l => { l.intensity = 0; l.castShadow = false; }); bounce.intensity = 0; } }
+    let BEAUTYM = null;
+    if (V2 && V2BEAUTY) { // ultra-real pass: the lit 3D frame re-photographed by the image model, registered back to it, projected from the viewer camera onto every surface (light and shadow baked in)
+      const pc = new THREE.PerspectiveCamera(30, 16 / 9, 2, 5000), Dp0 = viewCm(W), e0 = H * EYE, k = 2 / Dp0; pc.position.set(0, e0, Dp0); pc.lookAt(0, e0, 0); pc.updateMatrixWorld();
+      pc.projectionMatrix.makePerspective((-W / 2) * k, (W / 2) * k, (H - e0) * k, (0 - e0) * k, 2, 5000); const v3 = new THREE.Vector3(); g.updateMatrixWorld(true);
+      BEAUTYM = new THREE.MeshBasicMaterial({ map: V2BEAUTY, toneMapped: false }); const BW = V2BEAUTYW ? new THREE.MeshBasicMaterial({ map: V2BEAUTYW, toneMapped: false }) : BEAUTYM; BW.color = BEAUTYM.color;   // walls and boards: the same photo with the objects removed, so nothing doubles when seen from the side
+      g.traverse(m => { if (!m.isMesh || m.userData.lip || !m.visible) return; const geo = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone(), P = geo.attributes.position, uv = new Float32Array(P.count * 2);
+        for (let q = 0; q < P.count; q++) { v3.fromBufferAttribute(P, q).applyMatrix4(m.matrixWorld).project(pc); uv[q * 2] = (v3.x + 1) / 2; uv[q * 2 + 1] = (v3.y + 1) / 2; }
+        geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); m.geometry = geo; m.material = m.userData.v2 ? BEAUTYM : BW; m.castShadow = false; m.receiveShadow = false; });
+      lights.forEach(L => { L.castShadow = false; }); }
     if (SHFLAT && PAINTX && PAINTX !== true) { g.children.forEach(m => { if (!m.userData.lip) m.visible = false; }); lights.forEach(L => { L.visible = false; });   // one flat picture on the glass
       const fp = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshBasicMaterial({ map: PAINTX, toneMapped: false })); fp.position.set(0, H / 2, 0.01); g.add(fp); wicks.length = 0; globe = null; }
-    scene.add(g); built = { group: g, lights, wicks: wicks.filter(w => !w.glow), painted: PROXY && !SHELFPASS, lit: LIT || (V2 && !!V2OBJ), levels }; api.wicks = built.wicks; api.globe = globe;
+    scene.add(g); built = { group: g, lights, wicks: wicks.filter(w => !w.glow), painted: PROXY && !SHELFPASS, lit: LIT || (V2 && !!V2OBJ), levels, beauty: BEAUTYM }; api.wicks = built.wicks; api.globe = globe;
     api.frameProfile = { W, lip: lw, kind, shelves, depth: Dp };
     api.layout = { H, shelf: levels[1] || null, levels, items: items.map(o => ({ name: o.n, y0: o.y, y1: o.y + o.h, x0: o.x - o.w / 2, x1: o.x + o.w / 2, open: !!O[o.n].wicks && o.n !== 'lantern' })) };
   }
@@ -1194,6 +1204,7 @@ async function startNiche2(host) {
       built.lights.forEach((l, i) => { if (l.userData.glow) { l.intensity = (built.lit ? 700 : 260) * fade; return; }
         const f = 0.86 + 0.08 * Math.sin(t * 8.3 + i * 2.1) + 0.05 * Math.sin(t * 19.7 + i) + (Math.random() - 0.5) * 0.04; l.intensity = (built.lit ? 900 : built.painted ? 260 : 700) * f * fade;
         const p = built.wicks[i]; if (p) { if (built.painted && !built.lit) { const lv = built.levels.filter(y => y <= p.y).pop() || 0; l.position.set(p.x + Math.sin(t * 2.3 + i) * 0.2, lv - 0.4, p.z - 8); } else l.position.set(p.x + Math.sin(t * 2.3 + i) * 0.2, p.y + 1.2, p.z + 1.2); } }); // painted: the light sits just under the board top, so it glows up the wall behind and never makes a hot spot on the painted board
+      if (built.beauty) built.beauty.color.setScalar(fade * (0.985 + 0.008 * Math.sin(t * 8.3) + 0.005 * Math.sin(t * 19.7) + (Math.random() - 0.5) * 0.004));   // baked light: only a faint candle breathing
       const pm = built.lit ? 0.35 : built.painted ? 1.9 : 1; amb.intensity = 0.22 * pm * fade + 0.01; bounce.intensity = 9000 * pm * fade * (0.95 + 0.03 * Math.sin(t * 7.1));
       ren.render(scene, cam);
     }

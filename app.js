@@ -829,7 +829,7 @@ var FIREWOOD = { clips: { big: { logFrac: 0.72, diamFrac: 0.225, aspect: 1280 / 
   // real log length per style (cm), growing a little with the firebox; ranges = [log length, log diameter] a real fire of that kind uses
   // big clip: a proper log fire (36-50 cm logs). Small clip: short split logs, for the Victorian grate and for fireboxes too small for big logs
   target: function (clip, st, W) { return clip === 'small' ? Math.max(15, Math.min(25, W * 0.36)) : Math.max(38, Math.min(st === 'stone' ? 50 : 45, W * 0.42)); },
-  ranges: { big: [[36, 50], [6.5, 10]], wide2: [[36, 50], [6.5, 10]], wide3: [[36, 50], [6.5, 10]], small: [[15, 25], [2.8, 5]] } };
+  ranges: { gen55: [[36, 50], [6.5, 10]], big: [[36, 50], [6.5, 10]], wide2: [[36, 50], [6.5, 10]], wide3: [[36, 50], [6.5, 10]], small: [[15, 25], [2.8, 5]] } };
 var R3 = 1, M3 = null, VID = $('vfire'), VSRC = window.TH_FIRE || null, CLIP = '', vidOk = false, V = {};
 var RATE = { cozy: 1, crackling: 1.3, embers: 0.7 };
 function layout3d() {
