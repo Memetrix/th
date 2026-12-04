@@ -82,9 +82,11 @@ export const LAYOUTS = {
   '85': [['nutcracker', -80, -17, 0], ['candles', -58, -11, 0], ['gingerbread', -31, -16, 0], ['snowglobe', -6, -10, 0], ['lantern', 17, -15, 0], ['minitree', 44, -18, 0], ['baubles', 70, -6, 0], ['sprigs', -44, -4, 0],
     ['gifts', -72, -16, 1], ['sled', -38, -12, 1], ['cookies', -8, -8, 1], ['startlight', 24, -18, 1], ['angel', 62, -12, 1],
     ['church', -50, -18, 2], ['candles', -10, -10, 2], ['baubles', 35, -6, 2], ['sprigs', 58, -4, 2]],
+  '65': [['nutcracker', -61.5, -22, 0], ['candles', -35.5, -9, 0], ['gingerbread', -11.8, -19, 0], ['snowglobe', 11.8, -9, 0], ['lantern', 33.1, -15, 0], ['minitree', 59.1, -22, 0], ['sprigs', -2.4, -4.5, 0], ['baubles', 50.8, -5, 0], ['gifts', -59.1, -18, 1], ['sled', -31.9, -11, 1], ['cookies', -7.1, -6, 1], ['church', 14.2, -22, 1], ['startlight', 39.0, -18, 1], ['angel', 61.5, -12, 1]],
+  '75': [['nutcracker', -70.9, -22, 0], ['candles', -40.9, -9, 0], ['gingerbread', -13.6, -19, 0], ['snowglobe', 13.6, -9, 0], ['lantern', 38.2, -15, 0], ['minitree', 68.2, -22, 0], ['sprigs', -2.7, -4.5, 0], ['baubles', 58.6, -5, 0], ['gifts', -68.2, -18, 1], ['sled', -36.8, -11, 1], ['cookies', -8.2, -6, 1], ['church', 16.4, -22, 1], ['startlight', 45.0, -18, 1], ['angel', 70.9, -12, 1]],
   '43': [['nutcracker', -37.5, -17, 0], ['startlight', 2, -24, 0], ['candles', -24.5, -11, 0], ['gingerbread', -6, -16, 0], ['snowglobe', 11, -10, 0], ['lantern', 25, -16, 0], ['minitree', 39.5, -18, 0], ['sprigs', -13, -4, 0], ['baubles', 32, -5, 0]],
 };
-export function layoutKey(W) { return W < 70 ? '27' : Math.abs(W - 95.19) < 3 ? '43' : Math.abs(W - 121.76) < 3 ? '55' : Math.abs(W - 188.2) < 3 ? '85' : null; }
+export function layoutKey(W) { return W < 70 ? '27' : Math.abs(W - 95.19) < 3 ? '43' : Math.abs(W - 121.76) < 3 ? '55' : Math.abs(W - 143.9) < 3 ? '65' : Math.abs(W - 166.0) < 3 ? '75' : Math.abs(W - 188.2) < 3 ? '85' : null; }
 export function buildShelfLayout(THREE, key, levels, Dp, pre) {   // pre(o): called while each object still stands at its 55" spot (e.g. to take UVs from the 55" photo)
   const L = LAYOUTS[key]; if (!L) return null;
   const all = buildShelf55(THREE, 0, 34), bb = new THREE.Box3(), c = new THREE.Vector3(), out = [];
