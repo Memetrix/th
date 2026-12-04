@@ -675,7 +675,7 @@ async function startWindow2(host) {
     // a little snow stuck to the lowest centimetre of the glass, with a soft uneven top edge (no crystals there)
     { const c = document.createElement('canvas'); c.width = 512; c.height = 32; const x = c.getContext('2d'); for (let i = 0; i < 512; i++) { const h = 10 + 8 * Math.abs(Math.sin(i * 0.05) * Math.sin(i * 0.013 + 1)) + Math.random() * 3; const gr = x.createLinearGradient(0, 32, 0, 32 - h); gr.addColorStop(0, 'rgba(235,240,250,.85)'); gr.addColorStop(1, 'rgba(235,240,250,0)'); x.fillStyle = gr; x.fillRect(i, 32 - h, 1, h); }
       const st = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, 2.2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, toneMapped: false, color: 0x9aa4b8 })); st.position.set(0, lw + 1.1, zg - 0.1); st.renderOrder = 39; g.add(st); }
-    const base = ly + 3.6, wicks = [], X = Math.min(W, 130);
+    const base = ly + 3.6, wicks = [], X = Math.min(W, 130); let glowM = null;
     const WLAY = W < 70 ? '27' : Math.abs(W - 121.76) < 3 ? '55' : Math.abs(W - 188.2) < 3 ? '85' : null, WPAINT = WLAY && WPAINTS[WLAY], WPASS = /winpass=1/.test(QS);
     if (WPASS || WPAINT) { // 55": the ledge objects as rough proxies (structure for the painter), or as masked cut-outs of the painted photo
       const C = (c) => new THREE.MeshLambertMaterial({ color: c }), add = (geo, col, x, y, z, name, ry) => { const m = new THREE.Mesh(geo, C(col)); m.position.set(x, y, z); if (ry) m.rotation.y = ry; m.userData.obj = name; m.castShadow = true; g.add(m); return m; };
@@ -691,7 +691,14 @@ async function startWindow2(host) {
         // the screen from the viewer's eye; the 3D bank and proxies give way to it, frost, bars and snowfall stay live in front
         const zd = 30000, f = (Dv + zd) / Dv; bk.material.map = WPAINT.tex; bk.material.needsUpdate = true;
         bk.scale.set(W * f, H * f, 1); bk.position.set(0, ey + (H / 2 - ey) * f, -zd);
-        g.children.forEach(m => { if (m.userData.obj || m.userData.bank) m.visible = false; }); lit.forEach(L => { L.mesh.visible = false; L.on = 1e9; }); wicks.length = 0; }
+        g.children.forEach(m => { if (m.userData.obj || m.userData.bank) m.visible = false; }); lit.forEach(L => { L.mesh.visible = false; L.on = 1e9; }); wicks.length = 0;
+        // the lantern candle in the photo is a live light: a warm glow around its flame that flickers and sways on the snow and the glass
+        const FL = { '27': [0.2515, 0.6594], '55': [0.2416, 0.7951], '85': [0.314, 0.7773] }[WLAY];
+        if (FL) { const zf = -6, s = (Dv - zf) / Dv, px = -W / 2 + FL[0] * W, py = H * (1 - FL[1]), P = new THREE.Vector3(px * s, ey + (py - ey) * s, zf);
+          const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), gr = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+          gr.addColorStop(0, 'rgba(255,190,110,1)'); gr.addColorStop(0.25, 'rgba(255,150,70,.45)'); gr.addColorStop(1, 'rgba(255,120,40,0)'); x.fillStyle = gr; x.fillRect(0, 0, 128, 128);
+          const gt = new THREE.CanvasTexture(c); glowM = []; [[34, 0.5], [90, 0.22]].forEach(([d, o]) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(d, d * 0.8), new THREE.MeshBasicMaterial({ map: gt, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, opacity: o }));
+            m.position.copy(P); m.renderOrder = 38; m.userData.o = o; g.add(m); glowM.push(m); }); } }
     }
     if (!(WPASS || WPAINT)) {
     const place = [['lantern', 'niche', -0.27 * X, -15], ['bird', 'win', 0.24 * X, -19], ['sprig', 'win', -0.08 * X, -10]];
@@ -706,7 +713,7 @@ async function startWindow2(host) {
     if (wicks[0]) cl.position.copy(wicks[0]).add(new THREE.Vector3(0, 2, 3));
     moon.position.set(-W * 1.5, H * 3 + 200, -600); moon.target.position.set(0, 0, -15);
     Object.assign(moon.shadow.camera, { left: -W, right: W, top: H * 2, bottom: -H, near: 10, far: 2000 }); moon.shadow.camera.updateProjectionMatrix();
-    scene.add(g); built = { group: g, layers, lit, wicks, mugTop: null, fz, panes }; api.frameProfile = { W, rail: lw, muntin: MU, panes: cols, rows: rws };
+    scene.add(g); built = { group: g, layers, lit, wicks, glow: glowM, mugTop: null, fz, panes }; api.frameProfile = { W, rail: lw, muntin: MU, panes: cols, rows: rws };
     api.wicks = wicks; api.mugTop = null;
   }
   function project(ex, eyy) { const PD = VIEWOV ? VIEWOV.d : Dv; if (VIEWOV) { ex = VIEWOV.x; eyy = VIEWOV.y; } // off-axis frustum: the opening (z = 0) maps exactly onto the screen
@@ -739,6 +746,7 @@ async function startWindow2(host) {
       built.lit.forEach((L, i) => { const want = (t > L.on && !(late && i % 2)) ? 1 : 0; L.mesh.material.opacity += (want - L.mesh.material.opacity) * Math.min(1, dt * 0.8); });
       const f = 0.86 + 0.08 * Math.sin(t * 8.3) + 0.05 * Math.sin(t * 19.7) + (Math.random() - 0.5) * 0.04; cl.intensity = 150 * f * fade;
       const w0 = built.wicks[0]; if (w0) cl.position.set(w0.x + Math.sin(t * 2.3) * 0.25, w0.y + 1.5, w0.z + 2);
+      if (built.glow) built.glow.forEach((m, i) => { const g2 = 0.8 + 0.12 * Math.sin(t * 8.3 + i) + 0.07 * Math.sin(t * 19.7) + (Math.random() - 0.5) * 0.08 - 0.25 * Math.pow(Math.max(0, Math.sin(t * 0.37)), 14); m.material.opacity = m.userData.o * g2 * fade; m.scale.setScalar(1 + 0.04 * Math.sin(t * 5.1 + i)); });
       moon.intensity = 1.2 * fade; fill.intensity = 1.0 * fade + 0.02; built.fz.setOpacity((0.36 + 0.1 * Math.min(1, t / 600) + 0.02 * Math.sin(t * 0.05)) * fade);
       ren.render(scene, cam);
     }
