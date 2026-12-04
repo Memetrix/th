@@ -822,9 +822,9 @@ function setSparks(t) {
 // ------------------------------------------------------------------ 3D mode: painted blockout + real lights, real fire video behind the opening
 // real firewood: the logs in each fire clip were measured (fraction of the video frame), and each fireplace gets a real log length
 // generated fire loops: per screen class, painted from our own real-size blockout and animated (first frame = last frame)
-var GENFIRE = [{ diag: 27, tol: 5, style: 'stone', file: 'video/fire_gen27.mp4', bright: 'TH_FIRE_GEN27', logLen: 21, logDiam: 4, bed: 99 },
+var GENFIRE = [{ diag: 27, tol: 5, style: 'stone', file: 'video/fire_gen27.mp4', bright: 'TH_FIRE_GEN27', logLen: 21, logDiam: 4, bed: 999 },
   { diag: 55, tol: 5, style: 'stone', file: 'video/fire_gen55.mp4', bright: 'TH_FIRE_GEN55', logLen: 40, logDiam: 7.5, bed: 99 },
-  { diag: 85, tol: 5, style: 'stone', file: 'video/fire_gen85.mp4', bright: 'TH_FIRE_GEN85', logLen: 43, logDiam: 8, bed: 99 }];
+  { diag: 85, tol: 5, style: 'stone', file: 'video/fire_gen85.mp4', bright: 'TH_FIRE_GEN85', logLen: 43, logDiam: 8, bed: 999 }];
 var FIREWOOD = { clips: { big: { logFrac: 0.72, diamFrac: 0.225, aspect: 1280 / 754 }, small: { logFrac: 0.45, diamFrac: 0.125, aspect: 1280 / 720 },
     // wide log beds for big fireboxes: 2 or 3 stacks of the same footage (mirrored, time-shifted), pre-composited into ONE video (one decoder on Tizen)
     wide2: { logFrac: 0.72 / 1.8, diamFrac: 0.225, aspect: 1920 / 628 }, wide3: { logFrac: 0.72 / 2.6, diamFrac: 0.225, aspect: 2560 / 580 } },
