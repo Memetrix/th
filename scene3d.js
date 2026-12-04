@@ -640,6 +640,9 @@ async function startWindow2(host) {
       const t = frost.clone(); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; const rx = pw / 36, ry = ph / 24, flip = (i + j) % 2 === 0;
       t.repeat.set(flip ? -rx : rx, -ry); t.offset.set(flip ? 1 : 1 - rx, ry); t.needsUpdate = true; // ferns grow from the TOP corners: the bottom of the glass meets snow, where frost cannot form
       const mm = new THREE.MeshBasicMaterial({ map: t, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.4, toneMapped: false }); fmats.push(mm);
+      if (j === 0) { // bottom panes: the snow on the ledge outside lies against the glass up to ~6 cm, and no frost forms there; it fades in only above the snow
+        const c = document.createElement('canvas'); c.width = 4; c.height = 256; const x = c.getContext('2d'), gr = x.createLinearGradient(0, 256, 0, 0), a0 = Math.min(0.9, 5.5 / ph), a1 = Math.min(0.97, 9 / ph);
+        gr.addColorStop(0, '#000'); gr.addColorStop(a0, '#000'); gr.addColorStop(a1, '#fff'); gr.addColorStop(1, '#fff'); x.fillStyle = gr; x.fillRect(0, 0, 4, 256); mm.alphaMap = new THREE.CanvasTexture(c); mm.needsUpdate = true; }
       const m = new THREE.Mesh(new THREE.PlaneGeometry(pw, ph), mm); m.position.set(x0 + pw * (i + 0.5), y0 + ph * (j + 0.5), zg); m.renderOrder = 40; fz.add(m); } // the frost is ON the glass: drawn over everything outside
     g.add(fz); fz.setOpacity = (o) => fmats.forEach(m => { m.opacity = o; });
     // the glass itself: a faint cool reflection of the room (brighter towards the top left) and a slight contrast loss over the outside
