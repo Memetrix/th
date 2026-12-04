@@ -823,7 +823,9 @@ function setSparks(t) {
 // real firewood: the logs in each fire clip were measured (fraction of the video frame), and each fireplace gets a real log length
 // generated fire loops: per screen class, painted from our own real-size blockout and animated (first frame = last frame)
 var GENFIRE = [{ diag: 27, tol: 5, style: 'stone', file: 'video/fire_gen27.mp4', bright: 'TH_FIRE_GEN27', logLen: 21, logDiam: 4, bed: 999 },
+  { diag: 43, tol: 5, style: 'stone', file: 'video/fire_gen43.mp4', bright: 'TH_FIRE_GEN43', logLen: 40, logDiam: 7.5, bed: 999 },
   { diag: 55, tol: 5, style: 'stone', file: 'video/fire_gen55.mp4', bright: 'TH_FIRE_GEN55', logLen: 40, logDiam: 7.5, bed: 99 },
+  { diag: 65, tol: 5, style: 'stone', file: 'video/fire_gen65.mp4', bright: 'TH_FIRE_GEN65', logLen: 47, logDiam: 9, bed: 999 },
   { diag: 85, tol: 5, style: 'stone', file: 'video/fire_gen85.mp4', bright: 'TH_FIRE_GEN85', logLen: 43, logDiam: 8, bed: 999 }];
 var FIREWOOD = { clips: { big: { logFrac: 0.72, diamFrac: 0.225, aspect: 1280 / 754 }, small: { logFrac: 0.45, diamFrac: 0.125, aspect: 1280 / 720 },
     // wide log beds for big fireboxes: 2 or 3 stacks of the same footage (mirrored, time-shifted), pre-composited into ONE video (one decoder on Tizen)
@@ -831,7 +833,7 @@ var FIREWOOD = { clips: { big: { logFrac: 0.72, diamFrac: 0.225, aspect: 1280 / 
   // real log length per style (cm), growing a little with the firebox; ranges = [log length, log diameter] a real fire of that kind uses
   // big clip: a proper log fire (36-50 cm logs). Small clip: short split logs, for the Victorian grate and for fireboxes too small for big logs
   target: function (clip, st, W) { return clip === 'small' ? Math.max(15, Math.min(25, W * 0.36)) : Math.max(38, Math.min(st === 'stone' ? 50 : 45, W * 0.42)); },
-  ranges: { gen27: [[15, 25], [2.8, 5]], gen55: [[36, 50], [6.5, 10]], gen85: [[36, 50], [6.5, 10]], big: [[36, 50], [6.5, 10]], wide2: [[36, 50], [6.5, 10]], wide3: [[36, 50], [6.5, 10]], small: [[15, 25], [2.8, 5]] } };
+  ranges: { gen43: [[36, 50], [6.5, 10]], gen65: [[36, 50], [6.5, 10]], gen27: [[15, 25], [2.8, 5]], gen55: [[36, 50], [6.5, 10]], gen85: [[36, 50], [6.5, 10]], big: [[36, 50], [6.5, 10]], wide2: [[36, 50], [6.5, 10]], wide3: [[36, 50], [6.5, 10]], small: [[15, 25], [2.8, 5]] } };
 var R3 = 1, M3 = null, VID = $('vfire'), VSRC = window.TH_FIRE || null, CLIP = '', vidOk = false, V = {};
 var RATE = { cozy: 1, crackling: 1.3, embers: 0.7 };
 function layout3d() {
