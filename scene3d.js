@@ -614,7 +614,7 @@ async function startWindow2(host) {
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 16 / 9, 2, 60000);
   const lightsTex = await Promise.all([0, 1, 2, 3].map(k => load('img/win_lights' + k + '.webp').catch(() => null)));
   const NO = ((PAINTS && PAINTS.niche) || {}).objects || {}, tSnow = rep(await load('img/tex_snow.jpg')), WPAINTS = {};
-  if (!/winpass=1/.test(QS)) await Promise.all(['27', '55', '85'].map(async k => { if (!PAINT['paint' + k]) return; const t = await load(PAINT['paint' + k]); if (t.image && t.image.width > 1) WPAINTS[k] = { tex: t }; }));
+  if (!/winpass=1/.test(QS)) await Promise.all(['27', '43', '55', '65', '85'].map(async k => { if (!PAINT['paint' + k]) return; const t = await load(PAINT['paint' + k]); if (t.image && t.image.width > 1) WPAINTS[k] = { tex: t }; }));
   const tex = {}; await Promise.all([['sprig', 'img/win_sprig.webp'], ['bird', 'img/win_bird.webp'], ['lantern', 'img/niche_lantern.webp'], ['cedar', 'img/niche_cedar.webp']].map(async p => { tex[p[0]] = await load(p[1]); }));
   let built = null, Wc = 60, Hc = 34, Dv = 110, ey = 15, fullW = 1920, fullH = 1080;
   const v = new THREE.Vector3(), snowM = new THREE.Matrix4();
@@ -676,10 +676,10 @@ async function startWindow2(host) {
     { const c = document.createElement('canvas'); c.width = 512; c.height = 32; const x = c.getContext('2d'); for (let i = 0; i < 512; i++) { const h = 10 + 8 * Math.abs(Math.sin(i * 0.05) * Math.sin(i * 0.013 + 1)) + Math.random() * 3; const gr = x.createLinearGradient(0, 32, 0, 32 - h); gr.addColorStop(0, 'rgba(235,240,250,.85)'); gr.addColorStop(1, 'rgba(235,240,250,0)'); x.fillStyle = gr; x.fillRect(i, 32 - h, 1, h); }
       const st = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, 2.2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, toneMapped: false, color: 0x9aa4b8 })); st.position.set(0, lw + 1.1, zg - 0.1); st.renderOrder = 39; g.add(st); }
     const base = ly + 3.6, wicks = [], X = Math.min(W, 130); let glowM = null;
-    const WLAY = W < 70 ? '27' : Math.abs(W - 121.76) < 3 ? '55' : Math.abs(W - 188.2) < 3 ? '85' : null, WPAINT = WLAY && WPAINTS[WLAY], WPASS = /winpass=1/.test(QS);
+    const WLAY = W < 70 ? '27' : Math.abs(W - 95.19) < 3 ? '43' : Math.abs(W - 121.76) < 3 ? '55' : Math.abs(W - 143.9) < 3 ? '65' : Math.abs(W - 188.2) < 3 ? '85' : null, WPAINT = WLAY && WPAINTS[WLAY], WPASS = /winpass=1/.test(QS);
     if (WPASS || WPAINT) { // 55": the ledge objects as rough proxies (structure for the painter), or as masked cut-outs of the painted photo
       const C = (c) => new THREE.MeshLambertMaterial({ color: c }), add = (geo, col, x, y, z, name, ry) => { const m = new THREE.Mesh(geo, C(col)); m.position.set(x, y, z); if (ry) m.rotation.y = ry; m.userData.obj = name; m.castShadow = true; g.add(m); return m; };
-      const lx = -0.27 * X, lz = -15, ly0 = ly + hAt(lx, lz) - 1, bx = 0.24 * X, bz = -19, by0 = ly + hAt(bx, bz) - 1, sx = -0.08 * X, sz0 = -10, sy0 = ly + hAt(sx, sz0) - 1;
+      const lx = WLAY === '65' ? x0 + pw * (Math.round((-0.27 * X - x0) / pw - 0.5) + 0.5) : -0.27 * X, lz = -15,   /* 65": the lantern stands in the middle of a pane, not behind a bar */ ly0 = ly + hAt(lx, lz) - 1, bx = 0.24 * X, bz = -19, by0 = ly + hAt(bx, bz) - 1, sx = -0.08 * X, sz0 = -10, sy0 = ly + hAt(sx, sz0) - 1;
       add(new THREE.BoxGeometry(10, 14, 10), 0x1c1c1c, lx, ly0 + 7, lz, 'lantern'); add(new THREE.ConeGeometry(7, 4, 4), 0x1c1c1c, lx, ly0 + 16, lz, 'lantern', Math.PI / 4); add(new THREE.TorusGeometry(2.8, 0.4, 8, 20), 0x1c1c1c, lx, ly0 + 20.5, lz, 'lantern'); add(new THREE.CylinderGeometry(2.9, 2.9, 6, 20), 0xf1ead8, lx, ly0 + 4, lz, 'lantern');
       { const b = add(new THREE.SphereGeometry(3.6, 20, 14), 0x8a6a4a, bx, by0 + 5, bz, 'bird'); b.scale.set(1.5, 1, 1); add(new THREE.SphereGeometry(2.3, 16, 12), 0xc4552a, bx - 3.6, by0 + 7.4, bz, 'bird'); }
       { const sp = add(new THREE.SphereGeometry(1, 16, 10), 0x3e6b38, sx, sy0 + 1.5, sz0, 'sprig'); sp.scale.set(8, 1.6, 3); }
@@ -693,7 +693,7 @@ async function startWindow2(host) {
         bk.scale.set(W * f, H * f, 1); bk.position.set(0, ey + (H / 2 - ey) * f, -zd);
         g.children.forEach(m => { if (m.userData.obj || m.userData.bank) m.visible = false; }); lit.forEach(L => { L.mesh.visible = false; L.on = 1e9; }); wicks.length = 0;
         // the lantern candle in the photo is a live light: a warm glow around its flame that flickers and sways on the snow and the glass
-        const FL = { '27': [0.2515, 0.6594], '55': [0.2416, 0.7951], '85': [0.314, 0.7773] }[WLAY];
+        const FL = { '27': [0.2515, 0.6594], '43': [0.2362, 0.7643], '55': [0.2416, 0.7951], '65': [0.1547, 0.7824], '85': [0.314, 0.7773] }[WLAY];
         if (FL) { const zf = -6, s = (Dv - zf) / Dv, px = -W / 2 + FL[0] * W, py = H * (1 - FL[1]), P = new THREE.Vector3(px * s, ey + (py - ey) * s, zf);
           const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), gr = x.createRadialGradient(64, 64, 0, 64, 64, 64);
           gr.addColorStop(0, 'rgba(255,190,110,1)'); gr.addColorStop(0.25, 'rgba(255,150,70,.45)'); gr.addColorStop(1, 'rgba(255,120,40,0)'); x.fillStyle = gr; x.fillRect(0, 0, 128, 128);
