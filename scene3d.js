@@ -973,7 +973,7 @@ async function startNiche2(host) {
           ['pyramid', -72, -18, 1], ['rosemary', -46, -22, 1], ['globe', -26, -8, 1], ['house', -2, -19, 1], ['sprigs', 20, -4, 1], ['minitree', 40, -22, 1], ['baubles', 56, -5, 1], ['lantern', 78, -15, 1],
           ['nutcracker', -80, -22, 0], ['candles', -58, -9, 0], ['sprigs', -30, -4, 0], ['gifts', -10, -20, 0], ['lantern', 14, -15, 0], ['church', 36, -22, 0], ['candles', 60, -9, 0], ['minitree', 80, -22, 0]]
       }[LAY];
-      if (LIST) { LIST.forEach(o => { if (o[3] === 'w') R[o[0]](o[1], H * 0.66, o[2]); else if (o[3] < levels.length) R[o[0]](o[1], levels[o[3]], o[2]); }); api.proxyNames = LIST.map(o => o[0]); 
+      if (LIST) { LIST.forEach((o, li) => { const c0 = g.children.length; if (o[3] === 'w') R[o[0]](o[1], H * 0.66, o[2]); else if (o[3] < levels.length) R[o[0]](o[1], levels[o[3]], o[2]); for (let q = c0; q < g.children.length; q++) if (g.children[q].userData.obj) g.children[q].userData.obj += '#' + li; }); api.proxyNames = LIST.map(o => o[0]); 
       // live effects sit exactly on the painted objects: wick tips, globe and star centre measured on the registered painting (px of the 3840 frame)
       if (!SHELFPASS) { const pc = new THREE.PerspectiveCamera(30, 16 / 9, 2, 5000), Dp0 = viewCm(W), e0 = H * EYE, k = 2 / Dp0; pc.position.set(0, e0, Dp0); pc.lookAt(0, e0, 0); pc.updateMatrixWorld();
         pc.projectionMatrix.makePerspective((-W / 2) * k, (W / 2) * k, (H - e0) * k, (0 - e0) * k, 2, 5000); pc.projectionMatrixInverse.copy(pc.projectionMatrix).invert();
@@ -1091,7 +1091,7 @@ async function startNiche2(host) {
         names.forEach((n, i) => { const r = rects[n]; for (let y = Math.max(0, r.y0 - 4 | 0); y < Math.min(540, r.y1 + 4); y++) for (let x = Math.max(0, r.x0 - 4 | 0); x < Math.min(960, r.x1 + 4); x++) { const k2 = y * 960 + x; if (owner[k2] < 0 && MK[k2 * 4] > 127) owner[k2] = i; } });
         const unproj = (px, py, z) => { const p = new THREE.Vector3(px / 480 - 1, 1 - py / 270, 0.5).unproject(pc), d = p.sub(pc.position), t = (z - pc.position.z) / d.z; return pc.position.clone().add(d.multiplyScalar(t)); };
         names.forEach((n, i) => { const r = rects[n], x0 = Math.max(0, Math.floor(r.x0 - 4)), x1 = Math.min(959, Math.ceil(r.x1 + 4)), y0 = Math.max(0, Math.floor(r.y0 - 4)), y1 = Math.min(539, Math.ceil(r.y1 + 4)), st = 3;
-          const nx = Math.max(2, Math.ceil((x1 - x0) / st) + 1), ny = Math.max(2, Math.ceil((y1 - y0) / st) + 1), zc = (r.z0 + r.z1) / 2, thick = Math.min(4, (r.z1 - r.z0) * 0.35 + 1);
+          const nx = Math.max(2, Math.ceil((x1 - x0) / st) + 1), ny = Math.max(2, Math.ceil((y1 - y0) / st) + 1), zc = (r.z0 + r.z1) / 2, thick = /^candles/.test(n) ? 0.6 : Math.min(4, (r.z1 - r.z0) * 0.35 + 1); // wax pillars stay almost flat: no false light edge
           const pos = new Float32Array(nx * ny * 3), uv = new Float32Array(nx * ny * 2), idx = [];
           for (let j = 0; j < ny; j++) for (let k3 = 0; k3 < nx; k3++) { const px = Math.min(x1, x0 + k3 * st), py = Math.min(y1, y0 + j * st), q = (py | 0) * 960 + (px | 0), inf = owner[q] === i ? MK[q * 4 + 1] / 255 : 0;
             const P3 = unproj(px, py, zc + inf * thick), o = (j * nx + k3); pos[o * 3] = P3.x; pos[o * 3 + 1] = P3.y; pos[o * 3 + 2] = P3.z; uv[o * 2] = px / 960; uv[o * 2 + 1] = 1 - py / 540; }
@@ -1100,8 +1100,8 @@ async function startNiche2(host) {
           const am = document.createElement('canvas'); am.width = 960; am.height = 540; const ax = am.getContext('2d'), id = ax.createImageData(960, 540);
           for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const q = y * 960 + x; if (owner[q] === i) { id.data[q * 4] = id.data[q * 4 + 1] = id.data[q * 4 + 2] = 255; } id.data[q * 4 + 3] = 255; }
           ax.putImageData(id, 0, 0); const at = new THREE.CanvasTexture(am);
-          const mm = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: PAINTX, alphaMap: at, alphaTest: 0.5, side: THREE.DoubleSide, emissive: 0xffe2c4, emissiveMap: PAINTX, emissiveIntensity: n === 'startlight' ? 0.55 : n === 'candles' ? 0.9 : n === 'lantern' ? 0.45 : 0.16 })); // wax glows from its own flame
-          mm.castShadow = !(n === 'candles' || n === 'lantern'); mm.receiveShadow = !(n === 'candles' || n === 'lantern'); /* a flame never shadows its own candle */ mm.customDistanceMaterial = new THREE.MeshDistanceMaterial({ alphaMap: at, alphaTest: 0.5 }); mm.userData.relief = n; g.add(mm); }); } // the photo itself carries a dim base exposure; the candles add their warm, flickering glow on top
+          const mm = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: PAINTX, alphaMap: at, alphaTest: 0.5, side: THREE.DoubleSide, emissive: 0xffe2c4, emissiveMap: PAINTX, emissiveIntensity: /^startlight/.test(n) ? 0.55 : /^candles/.test(n) ? 0.38 : /^lantern/.test(n) ? 0.45 : 0.16 })); // wax glows from its own flame
+          mm.castShadow = !/^(candles|lantern)/.test(n); mm.receiveShadow = !/^(candles|lantern)/.test(n); /* a flame never shadows its own candle */ mm.customDistanceMaterial = new THREE.MeshDistanceMaterial({ alphaMap: at, alphaTest: 0.5 }); mm.userData.relief = n; g.add(mm); }); } // the photo itself carries a dim base exposure; the candles add their warm, flickering glow on top
       if (SHELFPASS) { lights.forEach(l => { l.intensity = 0; l.castShadow = false; }); bounce.intensity = 0; } }
     scene.add(g); built = { group: g, lights, wicks: wicks.filter(w => !w.glow), painted: PROXY && !SHELFPASS, lit: LIT, levels }; api.wicks = built.wicks; api.globe = globe;
     api.frameProfile = { W, lip: lw, kind, shelves, depth: Dp };

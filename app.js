@@ -943,6 +943,10 @@ function drawFxNiche(t, dt) {
   if (!globe.parts.length) for (var i = 0; i < 60; i++) globe.parts.push({ x: (Math.random() - 0.5) * 1.4, y: 0.35 + Math.random() * 0.25, vx: 0, vy: 0, s: 0.3 + Math.random() * 0.5, rest: 0.42 + Math.random() * 0.2 });
   if (!globe.shakeAt) globe.shakeAt = t + 8;
   if (t > globe.shakeAt) { globe.shakeAt = t + 60 + Math.random() * 70; globe.parts.forEach(function (p) { p.vx = (Math.random() - 0.5) * 2.4; p.vy = -(0.8 + Math.random() * 1.6); }); }
+  // the glass catches the nearest flames: two small soft highlights that breathe with the flicker
+  fx.save(); fx.globalCompositeOperation = 'lighter'; var hl = 0.28 + 0.06 * Math.sin(t * 7.7) + 0.04 * Math.sin(t * 13.3);
+  fx.globalAlpha = hl * fade; var hr = R * 0.22; fx.drawImage(glowSprite('rgb(255,236,200)'), c[0] - R * 0.5 - hr, c[1] - R * 0.45 - hr, hr * 2, hr * 2);
+  fx.globalAlpha = hl * 0.5 * fade; hr = R * 0.1; fx.drawImage(glowSprite('rgb(255,255,255)'), c[0] + R * 0.35 - hr, c[1] - R * 0.55 - hr, hr * 2, hr * 2); fx.restore();
   fx.save(); fx.beginPath(); fx.arc(c[0], c[1], R, 0, 6.283); fx.clip(); fx.fillStyle = 'rgba(255,255,255,.9)';
   globe.parts.forEach(function (p) {
     p.vx *= Math.pow(0.35, dt); p.vy = p.vy * Math.pow(0.35, dt) + 0.05 * dt; p.vx += Math.sin(t * 0.7 + p.s * 9) * 0.02 * dt;
