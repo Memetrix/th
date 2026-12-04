@@ -50,7 +50,7 @@ function preset(n) { const p = PRESET[n] || PRESET.seat; V.x = p[0]; V.y = p[1];
 // ---- the app inside, via its own page (roomfeed composes its layers into one canvas)
 const feed = $('feed'); let app = null;
 function loadApp() { const sc = $('scene').value, sz = $('size').value; app = null;
-  feed.src = 'index.html?size=' + sz + '&nostart&nowelcome&scene=' + sc + '&roomfeed=1&drift=0' + (Q.get('fire') ? '&fire=' + Q.get('fire') : ''); }
+  feed.src = 'index.html?size=' + sz + '&nostart&nowelcome&scene=' + sc + '&roomfeed=1&drift=0' + (Q.get('fire') ? '&fire=' + Q.get('fire') : '') + (Q.get('app') ? '&' + Q.get('app') : ''); }
 feed.addEventListener('load', () => { const w = feed.contentWindow; const wait = () => { if (w.__th && w.__th.feed) { app = w; try { w.__th.ui.hide(); } catch (e) {} } else setTimeout(wait, 200); }; wait(); });
 function lightsMode() { const m = $('lights').value; hemi.intensity = { on: 1.1, dim: 0.28, dark: 0.03 }[m]; lamp.intensity = { on: 26000, dim: 9000, dark: 0 }[m]; }
 ['scene', 'size'].forEach(k => $(k).addEventListener('change', () => { buildTV(); loadApp(); }));
@@ -70,4 +70,4 @@ function tick() {
   const ang = Math.atan2(V.x, V.z - tv.position.z) * 180 / Math.PI; $('info').textContent = `viewer ${Math.round(Math.hypot(V.x, V.z - tv.position.z))} cm from the TV, ${Math.round(ang)}° off-axis, eye ${Math.round(V.y)} cm · TV ${$('size').value}″ ${Math.round(TVW)}×${Math.round(TVH)} cm`;
   ren.render(scene, cam); requestAnimationFrame(tick);
 }
-window.ROOM = { ready: () => !!app }; tick();
+window.ROOM = { ready: () => !!app, V }; tick();

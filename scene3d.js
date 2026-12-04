@@ -936,6 +936,10 @@ async function startNiche2(host) {
   const load = loadTex, rep = (t) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
   const [tPlaster, tOak] = (await Promise.all([load('img/tex_plaster.jpg'), load('img/tex_oak.jpg')])).map(rep);
   const SHELFPASS = /shelfpass=1/.test(QS), PAINTL = {}, CLEANL = {}, MASKL = {};
+  // v2 (55"): detailed real-size models, painted as one picture from the viewer camera on a transparent background; the niche painted on its own
+  const SHFLAT = /shelfflat=1/.test(QS), NOV2 = /[?&]v2=0/.test(QS) || SHFLAT;   /* A/B/C comparison: shelfflat=1 = one static painted picture, v2=0 = the previous build */
+  const V2NP = /v2niche=1/.test(QS), V2PASS = /v2pass=1/.test(QS) || V2NP, V2ID = /v2id=1/.test(QS), V2MODS = (V2PASS || V2ID || (PAINT.v2obj55 && !NOV2)) ? await import('./shelfmodels.js') : null;
+  const V2OBJ = PAINT.v2obj55 && !NOV2 && !V2PASS && !V2ID ? await load(PAINT.v2obj55) : null, V2NICHE = PAINT.v2niche55 && !NOV2 && !V2PASS && !V2ID ? await load(PAINT.v2niche55) : null;
   await Promise.all(['27', '43', '55', '85'].map(async k => { PAINTL[k] = SHELFPASS ? true : (PAINT['paint' + k] ? await load(PAINT['paint' + k]) : null);
     if (!SHELFPASS && PAINT['clean' + k]) { CLEANL[k] = await load(PAINT['clean' + k]); const mt = await load(PAINT['mask' + k]); if (mt.image && mt.image.width > 1) { const c = document.createElement('canvas'); c.width = 960; c.height = 540; const x = c.getContext('2d'); x.drawImage(mt.image, 0, 0, 960, 540); MASKL[k] = x.getImageData(0, 0, 960, 540).data; } } }));
   const tex = {}, nrm = {}; await Promise.all(Object.keys(O).map(async n => { tex[n] = await load('img/niche_' + n + '.webp'); if (tex[n].image && tex[n].image.width > 1) try { nrm[n] = reliefNormal(tex[n].image); } catch (e) {} }));
@@ -960,14 +964,35 @@ async function startNiche2(host) {
     box(-W / 2 - 3, W / 2 + 3, H, H + 3, -Dp, -2, tPlaster, [70, 70], 0x7a746c);
     // shelf heights: evenly split; each oak board 2.5 cm on black steel brackets near its ends
     let levels = [0]; for (let i = 1; i < shelves; i++) levels.push(Math.round(H * i / shelves));
-    const LAY = W < 70 ? '27' : Math.abs(W - 121.76) < 3 ? '55' : Math.abs(W - 95.19) < 3 ? '43' : Math.abs(W - 188.2) < 3 ? '85' : null, PAINTX = LAY && PAINTL[LAY], PROXY = !!PAINTX;
+    const V2 = !!V2MODS && Math.abs(W - 121.76) < 3;
+    const LAY = V2 ? null : W < 70 ? '27' : Math.abs(W - 121.76) < 3 ? '55' : Math.abs(W - 95.19) < 3 ? '43' : Math.abs(W - 188.2) < 3 ? '85' : null, PAINTX = LAY && PAINTL[LAY], PROXY = !!PAINTX;
     const LIT = PROXY && !SHELFPASS && !!(CLEANL[LAY] && MASKL[LAY]);
     // the painted 55" shelf has two floating oak boards (measured on the painting): the lower one 9 cm above the niche floor
-    if (PROXY && LAY === '55') { levels = [9.1, 36.2]; box(-W / 2, W / 2, 6.6, 9.1, -Dp, -1, tOak, [90, 60], 0xc8b8a8); }
+    if (PROXY && LAY === '55' && !/idpass=1/.test(QS)) { levels = [9.1, 36.2]; box(-W / 2, W / 2, 6.6, 9.1, -Dp, -1, tOak, [90, 60], 0xc8b8a8); }
     levels.slice(PROXY ? 1 : 1).forEach(y => { box(-W / 2, W / 2, y - 2.5, y, -Dp, -3, tOak, [90, 60], 0xc8b8a8);
       [-W * 0.36, W * 0.36].forEach(x => { const br = new THREE.Mesh(new THREE.BoxGeometry(0.6, 6, Dp * 0.6), fm); br.position.set(x, y - 2.5 - 3, -Dp + Dp * 0.3); br.castShadow = true; br.visible = !PROXY; g.add(br);
         const ar = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.2, Dp * 0.8), fm); ar.position.set(x, y - 3.1, -Dp + Dp * 0.4); ar.visible = !PROXY; g.add(ar); /* the painting has its own brackets */ }); });
     const used = new Set(), items = [], wicks = []; let globe = null;
+    if (V2) { const objs = V2MODS.buildShelf55(THREE, levels[0], levels[1]); g.updateMatrixWorld(true);
+      const pc = new THREE.PerspectiveCamera(30, 16 / 9, 2, 5000), Dp0 = viewCm(W), e0 = H * EYE, k = 2 / Dp0; pc.position.set(0, e0, Dp0); pc.lookAt(0, e0, 0); pc.updateMatrixWorld();
+      pc.projectionMatrix.makePerspective((-W / 2) * k, (W / 2) * k, (H - e0) * k, (0 - e0) * k, 2, 5000); const v3 = new THREE.Vector3();
+      objs.forEach((o, i) => { g.add(o.group); o.wicks.forEach(w => wicks.push(w)); if (o.glow) wicks.push(Object.assign(o.glow.clone(), { glow: true })); if (o.globe) globe = o.globe;
+        o.group.traverse(m => { if (!m.isMesh) return; m.userData.v2 = o.name;
+          if (V2ID) { m.material = new THREE.MeshBasicMaterial({ toneMapped: false, color: new THREE.Color().setHSL(i / 14, 1, 0.5) }); return; }
+          if (V2OBJ) { // the painted objects projected from the viewer camera onto the real meshes; the paint carries the colour, the lights the form
+            m.updateMatrixWorld(true); const geo = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone(), P = geo.attributes.position, uv = new Float32Array(P.count * 2);
+            for (let q = 0; q < P.count; q++) { v3.fromBufferAttribute(P, q).applyMatrix4(m.matrixWorld).project(pc); uv[q * 2] = (v3.x + 1) / 2; uv[q * 2 + 1] = (v3.y + 1) / 2; }
+            geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.computeVertexNormals(); m.geometry = geo;
+            const glowy = o.name === 'startlight' || o.name === 'candles';
+            m.material = new THREE.MeshStandardMaterial({ map: V2OBJ, roughness: o.name === 'snowglobe' || o.name === 'baubles' ? 0.15 : 0.75, metalness: 0, emissive: 0xffe2c4, emissiveMap: V2OBJ, emissiveIntensity: glowy || m.userData.glow ? 0.45 : 0.08 });
+            m.castShadow = o.name !== 'candles' && !m.userData.glow; m.receiveShadow = o.name !== 'candles' && !m.userData.glow; } }); });
+      api.v2Names = objs.map(o => o.name);
+      if (V2NP) objs.forEach(o => { o.group.visible = false; });   // the niche alone (walls, shelves), for its own painting
+      else if (V2PASS || V2ID) g.children.forEach(m => { if (m.isMesh && !m.userData.v2) m.visible = false; });   // objects only: no walls, shelves or lip
+      if (V2NICHE) g.children.forEach(m => { if (!m.isMesh || m.userData.lip || m.userData.v2) return; const geo = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone(), P = geo.attributes.position, uv = new Float32Array(P.count * 2);
+        m.updateMatrixWorld(true); for (let q = 0; q < P.count; q++) { v3.fromBufferAttribute(P, q).applyMatrix4(m.matrixWorld).project(pc); uv[q * 2] = (v3.x + 1) / 2; uv[q * 2 + 1] = (v3.y + 1) / 2; }
+        geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.computeVertexNormals(); m.geometry = geo; m.material = new THREE.MeshLambertMaterial({ map: V2NICHE, emissive: 0xffe2c4, emissiveMap: V2NICHE, emissiveIntensity: 0.06 }); m.receiveShadow = true; });
+    }
     // ---- painted shelf (55" layout): every object is a 3D proxy at real size, standing on the boards with real contact; the whole
     // dressed niche is painted as ONE photograph from this exact camera and projected back onto the proxies, which then catch the
     // candle light, cast real shadows and carry the live flames/glow/globe snow
@@ -1065,10 +1090,10 @@ async function startNiche2(host) {
     const want = W - 2 * lw - 4, rowsIn = levels.map((y, li) => ({ y, clear: (li + 1 < levels.length ? levels[li + 1] - 2.5 : H - lw) - y, list: [], width: 0 }));
     // deal the objects out round-robin, so every shelf gets its share (the bottom one first), each object at most once
     let ri = 0;
-    if (!PROXY) for (const n of POOL) { if (used.has(n) || !O[n] || !tex[n] || tex[n].userData.missing) continue; const S0 = sz(n, O[n].asp), open = O[n].wicks && n !== 'lantern';
+    if (!PROXY && !V2) for (const n of POOL) { if (used.has(n) || !O[n] || !tex[n] || tex[n].userData.missing) continue; const S0 = sz(n, O[n].asp), open = O[n].wicks && n !== 'lantern';
       for (let k = 0; k < rowsIn.length; k++) { const r = rowsIn[(ri + k) % rowsIn.length]; if (S0.h + (open ? FLAME_CLEAR : 3) > r.clear || r.width + S0.w * 0.8 > want) continue;
         r.list.push({ n, w: S0.w, h: S0.h }); r.width += S0.w * 0.8; used.add(n); ri = (ri + k + 1) % rowsIn.length; break; } }
-    if (!PROXY) rowsIn.forEach(r => { const y = r.y, row = r.list; if (!row.length) return;
+    if (!PROXY && !V2) rowsIn.forEach(r => { const y = r.y, row = r.list; if (!row.length) return;
       // open flames and the snow globe stand in front (their live overlays must never sit on top of another object); the rest alternate
       const pinned = o => (O[o.n].wicks && o.n !== 'lantern') || o.n === 'snowglobe'; let alt = 0;
       const front = row.filter(o => pinned(o) || (!pinned(o) && (alt++ % 2 === 1))), back = row.filter(o => front.indexOf(o) < 0).sort((a, b) => b.h - a.h);
@@ -1105,7 +1130,9 @@ async function startNiche2(host) {
       { const rects = {}; g.children.forEach(m => { const n = m.userData.obj; if (!n) return; const bb = new THREE.Box3().setFromObject(m); const r = rects[n] || (rects[n] = { x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9, z0: 1e9, z1: -1e9 });
           [bb.min.x, bb.max.x].forEach(x => [bb.min.y, bb.max.y].forEach(y => [bb.min.z, bb.max.z].forEach(z => { v3.set(x, y, z).project(pc); const px = (v3.x + 1) / 2 * 960, py = (1 - v3.y) / 2 * 540; r.x0 = Math.min(r.x0, px); r.x1 = Math.max(r.x1, px); r.y0 = Math.min(r.y0, py); r.y1 = Math.max(r.y1, py); r.z0 = Math.min(r.z0, z); r.z1 = Math.max(r.z1, z); }))); });
         api.proxyRects = rects; }
-      g.children.forEach(m => { if (!m.isMesh || m.userData.lip) return; if (SHELFPASS && /empty=1/.test(QS) && m.userData.obj) { m.visible = false; return; } if (SHELFPASS) { if (!m.userData.obj && m.material.map) { m.material = new THREE.MeshLambertMaterial({ map: m.material.map, color: m.material.color }); } return; }
+      const IDP = /idpass=1/.test(QS), IDN = api.proxyNames || [];
+      g.children.forEach(m => { if (!m.isMesh) return; if (SHELFPASS && IDP) { const i = m.userData.obj ? IDN.indexOf(m.userData.obj.split('#')[0]) : -1; m.material = new THREE.MeshBasicMaterial({ toneMapped: false, color: i < 0 ? 0x000000 : new THREE.Color().setHSL(i / 14, 1, 0.5) }); return; }
+        if (m.userData.lip) return; if (SHELFPASS && /empty=1/.test(QS) && m.userData.obj) { m.visible = false; return; } if (SHELFPASS) { if (!m.userData.obj && m.material.map) { m.material = new THREE.MeshLambertMaterial({ map: m.material.map, color: m.material.color }); } return; }
         const geo = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone(), P = geo.attributes.position, uv = new Float32Array(P.count * 2);
         for (let i = 0; i < P.count; i++) { v3.fromBufferAttribute(P, i).applyMatrix4(m.matrixWorld).project(pc); uv[i * 2] = (v3.x + 1) / 2; uv[i * 2 + 1] = (v3.y + 1) / 2; }
         geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.computeVertexNormals(); m.geometry = geo;
@@ -1134,7 +1161,9 @@ async function startNiche2(host) {
           const mm = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: PAINTX, alphaMap: at, alphaTest: 0.5, side: THREE.DoubleSide, emissive: 0xffe2c4, emissiveMap: PAINTX, emissiveIntensity: /^startlight/.test(n) ? 0.55 : /^candles/.test(n) ? 0.38 : /^lantern/.test(n) ? 0.45 : 0.16 })); // wax glows from its own flame
           mm.castShadow = !/^(candles|lantern)/.test(n); mm.receiveShadow = !/^(candles|lantern)/.test(n); /* a flame never shadows its own candle */ mm.customDistanceMaterial = new THREE.MeshDistanceMaterial({ alphaMap: at, alphaTest: 0.5 }); mm.userData.relief = n; g.add(mm); }); } // the photo itself carries a dim base exposure; the candles add their warm, flickering glow on top
       if (SHELFPASS) { lights.forEach(l => { l.intensity = 0; l.castShadow = false; }); bounce.intensity = 0; } }
-    scene.add(g); built = { group: g, lights, wicks: wicks.filter(w => !w.glow), painted: PROXY && !SHELFPASS, lit: LIT, levels }; api.wicks = built.wicks; api.globe = globe;
+    if (SHFLAT && PAINTX && PAINTX !== true) { g.children.forEach(m => { if (!m.userData.lip) m.visible = false; }); lights.forEach(L => { L.visible = false; });   // one flat picture on the glass
+      const fp = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshBasicMaterial({ map: PAINTX, toneMapped: false })); fp.position.set(0, H / 2, 0.01); g.add(fp); wicks.length = 0; globe = null; }
+    scene.add(g); built = { group: g, lights, wicks: wicks.filter(w => !w.glow), painted: PROXY && !SHELFPASS, lit: LIT || (V2 && !!V2OBJ), levels }; api.wicks = built.wicks; api.globe = globe;
     api.frameProfile = { W, lip: lw, kind, shelves, depth: Dp };
     api.layout = { H, shelf: levels[1] || null, levels, items: items.map(o => ({ name: o.n, y0: o.y, y1: o.y + o.h, x0: o.x - o.w / 2, x1: o.x + o.w / 2, open: !!O[o.n].wicks && o.n !== 'lantern' })) };
   }
@@ -1145,6 +1174,8 @@ async function startNiche2(host) {
     dispose() { ren.dispose(); canvas.remove(); },
     resize(w, h, scale) { ren.setPixelRatio(scale || 1); ren.setSize(w, h, false); canvas.style.width = w + 'px'; canvas.style.height = h + 'px'; fullW = w; fullH = h; },
     setScreen(wcm, hcm) { Wc = wcm; Hc = hcm; Dv = viewCm(wcm); ey = hcm * EYE; build(); project(0, ey);
+      if ((V2PASS || V2ID) && !window.PASS) { ren.setClearColor(V2ID || V2NP ? 0x000000 : 0xff00ff, 1); amb.intensity = 1.5; bounce.intensity = 0; built.lights.forEach(l => { l.intensity = 0; l.castShadow = false; }); const d = new THREE.DirectionalLight(0xffffff, 1.3); d.position.set(10, ey + 50, Dv); scene.add(d, d.target); d.target.position.set(0, ey, 0);
+        ren.shadowMap.enabled = false; ren.setPixelRatio(1); ren.setSize(3840, 2160, false); ren.render(scene, cam); window.PASS = canvas.toDataURL('image/png'); }
       if (SHELFPASS && !window.PASS) { // structure render for the painter: viewer camera, 4K, flat neutral light, no shadows
         amb.intensity = 1.6; bounce.intensity = 0; const d = new THREE.DirectionalLight(0xffffff, 1.4); d.position.set(0, ey + 40, Dv); scene.add(d, d.target); d.target.position.set(0, ey, 0);
         ren.shadowMap.enabled = false; ren.setPixelRatio(1); ren.setSize(3840, 2160, false); ren.render(scene, cam); window.PASS = canvas.toDataURL('image/png'); } },
