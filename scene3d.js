@@ -327,7 +327,8 @@ const TL = new THREE.TextureLoader();
 function loadTex(src, flip) {
   LOADP.want++;
   return new Promise(res => { let tries = 0;
-    const go = () => TL.load(src, t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = MAXANI; if (flip === false) t.flipY = false; LOADP.got++; res(t); }, undefined,
+    const url = window.TH_BUILD ? src + (src.indexOf('?') < 0 ? '?' : '&') + 'v=' + window.TH_BUILD : src;
+    const go = () => TL.load(url, t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = MAXANI; if (flip === false) t.flipY = false; LOADP.got++; res(t); }, undefined,
       () => { if (++tries < 4) return setTimeout(go, 800 * tries * tries); LOADP.got++; LOADP.failed++;
         const d = new THREE.DataTexture(new Uint8Array(/\.jpg$/.test(src) ? [90, 80, 72, 255] : [0, 0, 0, 0]), 1, 1); d.needsUpdate = true; d.userData.missing = true; res(d); });
     go(); });
@@ -636,7 +637,7 @@ async function startWindow2(host) {
     const fz = new THREE.Group(); const fmats = [];
     for (let i = 0; i < cols; i++) for (let j = 0; j < rws; j++) {
       const t = frost.clone(); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; const rx = pw / 36, ry = ph / 24, flip = (i + j) % 2 === 0;
-      t.repeat.set(flip ? -rx : rx, ry); t.offset.set(flip ? 1 : 1 - rx, 0); t.needsUpdate = true;
+      t.repeat.set(flip ? -rx : rx, -ry); t.offset.set(flip ? 1 : 1 - rx, ry); t.needsUpdate = true; // ferns grow from the TOP corners: the bottom of the glass meets snow, where frost cannot form
       const mm = new THREE.MeshBasicMaterial({ map: t, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.4, toneMapped: false }); fmats.push(mm);
       const m = new THREE.Mesh(new THREE.PlaneGeometry(pw, ph), mm); m.position.set(x0 + pw * (i + 0.5), y0 + ph * (j + 0.5), zg); m.renderOrder = 40; fz.add(m); } // the frost is ON the glass: drawn over everything outside
     g.add(fz); fz.setOpacity = (o) => fmats.forEach(m => { m.opacity = o; });
@@ -660,19 +661,25 @@ async function startWindow2(host) {
       for (let i = 0; i < cnt; i++) { const z = L[0] + Math.random() * (L[1] - L[0]), d = Dv - z; P[i * 3] = (Math.random() - 0.5) * 2.2 * d * half; P[i * 3 + 1] = ey + (Math.random() - 0.5) * 2.2 * d * half * H / W; P[i * 3 + 2] = z; sp[i] = 0.6 + Math.random() * 0.8; }
       mesh.frustumCulled = false; mesh.renderOrder = -1; g.add(mesh); return { p: mesh, P, sp };
     });
-    // the outside ledge: dark stone under a snow cap, starting just behind the glass
-    const zl0 = -4.5, zl1 = -34, ly = 0;
-    { const st = new THREE.Mesh(new THREE.BoxGeometry(W + 40, 8, zl0 - zl1), new THREE.MeshStandardMaterial({ color: 0x2a2b2e, roughness: 0.9 })); st.position.set(0, ly - 4, (zl0 + zl1) / 2); st.receiveShadow = true; g.add(st);
-      const sn = new THREE.Mesh(new THREE.BoxGeometry(W + 40, 3.5, zl0 - zl1 - 0.6), new THREE.MeshStandardMaterial({ map: tSnow, color: 0xd8e0f0, roughness: 0.85 })); sn.position.set(0, ly + 1.75, (zl0 + zl1) / 2 - 0.3); worldUV(sn, [60, 60]); sn.receiveShadow = true; g.add(sn); }
-    const base = ly + 3.2, wicks = [], X = Math.min(W, 130);
+    // the outside sill: a real snow drift, piled up against the glass (higher at the pane, settling towards the back), uneven top line
+    const zl0 = -2.3, zl1 = -42, ly = 0, NX = 160, NZ = 24, hAt = (x, z) => { const fz = Math.exp(-Math.pow(z - zl0 + 1.6, 2) / 30), n = Math.sin(x * 0.11) * 0.5 + Math.sin(x * 0.047 + 1.3) * 0.7 + Math.sin(x * 0.29 + 2) * 0.2;
+      return 3.2 + 2.4 * fz + n * (0.5 + 0.6 * fz) + Math.sin(z * 0.4 + x * 0.05) * 0.15; };
+    { const geo = new THREE.PlaneGeometry(W + 40, zl0 - zl1, NX, NZ); geo.rotateX(-Math.PI / 2); const P = geo.attributes.position;
+      // the front row is pulled down to the sill at the glass: the drift is a closed bank pressed against the pane, not a floating skin
+      for (let i = 0; i < P.count; i++) { const x = P.getX(i), z = P.getZ(i) + (zl0 + zl1) / 2; P.setZ(i, z); P.setY(i, z > zl0 - 0.01 ? ly : ly + hAt(x, z)); }
+      geo.computeVertexNormals(); const sn = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tSnow, color: 0xdfe6f2, roughness: 0.78, emissive: 0x2c3446, emissiveMap: tSnow })); worldUV(sn, [60, 60]); sn.receiveShadow = true; g.add(sn); } // emissive: faint room light on the bank pressed against the pane
+    // a little snow stuck to the lowest centimetre of the glass, with a soft uneven top edge (no crystals there)
+    { const c = document.createElement('canvas'); c.width = 512; c.height = 32; const x = c.getContext('2d'); for (let i = 0; i < 512; i++) { const h = 10 + 8 * Math.abs(Math.sin(i * 0.05) * Math.sin(i * 0.013 + 1)) + Math.random() * 3; const gr = x.createLinearGradient(0, 32, 0, 32 - h); gr.addColorStop(0, 'rgba(235,240,250,.85)'); gr.addColorStop(1, 'rgba(235,240,250,0)'); x.fillStyle = gr; x.fillRect(i, 32 - h, 1, h); }
+      const st = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, 2.2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, toneMapped: false, color: 0x9aa4b8 })); st.position.set(0, lw + 1.1, zg - 0.1); st.renderOrder = 39; g.add(st); }
+    const base = ly + 3.6, wicks = [], X = Math.min(W, 130);
     const place = [['lantern', 'niche', -0.27 * X, -15], ['bird', 'win', 0.24 * X, -19], ['sprig', 'win', -0.08 * X, -10]];
     if (W > 110) place.push(['cedar', 'niche', 0.4 * X, -11]);
     place.forEach(o => { const t = tex[o[0]], meta = o[1] === 'niche' ? (NO[o[0]] || {}) : (O[o[0]] || F2W[o[0]] || {}); if (!t || !meta.asp) return;
       const S0 = sz(o[0], meta.asp), h = S0.h, w = S0.w; if (base + h + 3 > H - lw) return;
       const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshLambertMaterial({ map: soft(t), transparent: true, premultipliedAlpha: true, alphaTest: 0.01, depthWrite: false, side: THREE.DoubleSide }));
-      m.position.set(o[2], base + h / 2 - 0.8, o[3]); m.castShadow = true; m.receiveShadow = true; m.renderOrder = 10; m.userData.scale = { name: o[0], w, h };
+      const by = ly + hAt(o[2], o[3]) - 1.0; m.position.set(o[2], by + h / 2, o[3]); // sunk about 1 cm into the snow m.castShadow = true; m.receiveShadow = true; m.renderOrder = 10; m.userData.scale = { name: o[0], w, h };
       m.customDistanceMaterial = new THREE.MeshDistanceMaterial({ map: t, alphaTest: 0.5 }); m.customDepthMaterial = new THREE.MeshDepthMaterial({ map: t, alphaTest: 0.5 }); g.add(m);
-      if (meta.wicks) meta.wicks.forEach(p => wicks.push(new THREE.Vector3(o[2] - w / 2 + p[0] * w, base - 0.8 + h * (1 - p[1]) + 0.3, o[3] + 0.3))); });
+      if (meta.wicks) meta.wicks.forEach(p => wicks.push(new THREE.Vector3(o[2] - w / 2 + p[0] * w, by + h * (1 - p[1]) + 0.3, o[3] + 0.3))); });
     if (wicks[0]) cl.position.copy(wicks[0]).add(new THREE.Vector3(0, 2, 3));
     moon.position.set(-W * 1.5, H * 3 + 200, -600); moon.target.position.set(0, 0, -15);
     Object.assign(moon.shadow.camera, { left: -W, right: W, top: H * 2, bottom: -H, near: 10, far: 2000 }); moon.shadow.camera.updateProjectionMatrix();
@@ -825,10 +832,10 @@ async function startFire2(host, style) {
     fireBox() { const B = built; return { z: B.zF, w: 2 * (B.halfW(B.zF) - 2), h: B.topY(B.zF) - B.tw - 1, opening: [B.W, B.H], depth: B.dep }; },
     // generated fire: the clip is the whole firebox (walls, logs, fire) filmed from the viewer's eye; it fills the opening and the
     // 3D keeps only the frame lip, the decorations and the light they get from the fire
-    setGenFire(on) { const B = built; if (!B) return; B.gen = !!on; B.group.children.forEach(m => { if (m.userData.interior) m.visible = !on; });
+    setGenFire(on, bed) { const B = built; if (!B) return; B.gen = !!on; B.group.children.forEach(m => { if (m.userData.interior) m.visible = !on; });
       B.hole.material.map = on ? null : maskTex; B.hole.material.opacity = on ? 0 : 1; B.hole.material.needsUpdate = true;
       if (on) { B.hole.geometry.dispose(); B.hole.geometry = new THREE.PlaneGeometry(B.W, B.H); B.hole.position.set(0, B.H / 2, -0.05); B.hole.visible = true;
-        fire = { x0: -B.W / 2, y0: 0, x1: B.W / 2, y1: B.H, z: -0.05, logLen: 40 }; placeDeco(); } },
+        fire = { x0: -B.W / 2, y0: 0, x1: B.W / 2, y1: B.H, z: -0.05, logLen: bed || 40 }; placeDeco(); } },
     setFireRect(x0, y0, x1, y1, logLen, stacks) { const B = built, h = B.hole;
       if (/blockout=1/.test(QS)) { // layout render for the painter: real-size log stacks on andirons, no video hole, no decorations
         if (B.logs) B.group.remove(B.logs); const L = logLen || 40, Dm = L * 0.19, n = stacks || 1, lg = new THREE.Group(), wood = new THREE.MeshLambertMaterial({ color: 0x6b4a32 }), iron = frameMat(0.5);

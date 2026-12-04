@@ -821,7 +821,7 @@ function setSparks(t) {
 // ------------------------------------------------------------------ 3D mode: painted blockout + real lights, real fire video behind the opening
 // real firewood: the logs in each fire clip were measured (fraction of the video frame), and each fireplace gets a real log length
 // generated fire loops: per screen class, painted from our own real-size blockout and animated (first frame = last frame)
-var GENFIRE = []; var GENFIRE_NEXT = [{ diag: 55, tol: 5, style: 'stone', file: 'video/fire_gen55.mp4', bright: 'TH_FIRE_GEN55', logLen: 40, logDiam: 7.5 }];
+var GENFIRE = [{ diag: 55, tol: 5, style: 'stone', file: 'video/fire_gen55.mp4', bright: 'TH_FIRE_GEN55', logLen: 40, logDiam: 7.5, bed: 99 }];
 var FIREWOOD = { clips: { big: { logFrac: 0.72, diamFrac: 0.225, aspect: 1280 / 754 }, small: { logFrac: 0.45, diamFrac: 0.125, aspect: 1280 / 720 },
     // wide log beds for big fireboxes: 2 or 3 stacks of the same footage (mirrored, time-shifted), pre-composited into ONE video (one decoder on Tizen)
     wide2: { logFrac: 0.72 / 1.8, diamFrac: 0.225, aspect: 1920 / 628 }, wide3: { logFrac: 0.72 / 2.6, diamFrac: 0.225, aspect: 2560 / 580 } },
@@ -877,7 +877,7 @@ function layoutFire() {
   if (st !== 'victorian') ['wide3', 'wide2', 'big'].some(function (c) { var C = FIREWOOD.clips[c]; if (Math.min(box.w, box.h * C.aspect) * C.logFrac >= FIREWOOD.ranges[c][0][0]) { ck = c; return true; } });
   // generated fire (the whole firebox filmed from the viewer's eye at true size) where one exists for this screen; else the filmed clip
   var gen = S.fireSrc !== 'film' && GENFIRE.filter(function (g) { return g.style === st && Math.abs(diag() - g.diag) <= g.tol; })[0];
-  if (gen) { M3.setGenFire(true); setClip(gen.file); VSRC = window[gen.bright] || window.TH_FIRE || null; L.logs = { clip: 'gen' + gen.diag, logLen: gen.logLen, logDiam: gen.logDiam, opening: [+sc.w.toFixed(1), +sc.h.toFixed(1)] };
+  if (gen) { M3.setGenFire(true, gen.bed); setClip(gen.file); VSRC = window[gen.bright] || window.TH_FIRE || null; L.logs = { clip: 'gen' + gen.diag, logLen: gen.logLen, logDiam: gen.logDiam, opening: [+sc.w.toFixed(1), +sc.h.toFixed(1)] };
     placeVideo(true); L.k = M3.pxPerCm(-10); M3.setDeco(S); DECO = { bulbs: [], treeLights: [], flames: [], win: null, px: true, globe: null, mug: null }; M3.wicks.forEach(function (w) { DECO.flames.push({ p: w, ph: Math.random() * 10 }); }); V = { x: 0, y: 0, w: 0, h: 0 }; return; }
   if (M3.setGenFire) M3.setGenFire(false);
   var clip = FIREWOOD.clips[ck]; setClip(ck);
@@ -1167,6 +1167,7 @@ function wake() {
 
 // ------------------------------------------------------------------ consumer UI: a dock of big tiles, sheets of picture cards
 var ICON = {
+  scene: '<svg viewBox="0 0 48 48"><rect x="5" y="9" width="38" height="26" rx="3" stroke="currentColor" stroke-width="4" fill="none"/><path d="M17 42h14M24 35v7" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>',
   style: '<svg viewBox="0 0 48 48"><path d="M6 42V12h36v30M2 12h44M12 42V22h24v20" stroke="currentColor" stroke-width="4" fill="none" stroke-linejoin="round"/><path d="M24 26c1 3 5 5 5 10a5 5 0 0 1-10 0c0-3 2-4 3-6 0 2 1 3 2 3-1-3 0-5 0-7z" fill="currentColor"/></svg>',
   fire: '<svg viewBox="0 0 48 48"><path d="M24 4c2 7 10 11 10 22a10 10 0 0 1-20 0c0-5 3-8 5-11 0 4 2 6 4 6-2-6 0-12 1-17z" fill="currentColor"/></svg>',
   deco: '<svg viewBox="0 0 48 48"><path d="M24 3l3.2 7.4 8 .7-6 5.3 1.8 7.8L24 20l-7 4.2 1.8-7.8-6-5.3 8-.7z" fill="currentColor"/><path d="M24 22l10 17H14z" fill="currentColor" opacity=".55"/><rect x="21" y="39" width="6" height="6" rx="1" fill="currentColor"/></svg>',
@@ -1243,9 +1244,9 @@ function SHEET(id) {
   if (id === 'scene') {
     var fp = { thumb: 'img/thumb_f2_' + fireStyle() + '.jpg' }, np = window.TH_PAINT.niche || {};
     return { title: 'Scenes', sub: 'Each scene is drawn at its real size, so your TV looks like a window into it', rows: [[
-      { label: 'Fireplace', sub: 'Crackling fire, stockings, tree', art: '<img class="thumb" src="' + fp.thumb + '" alt="">', cls: 'style', sel: function () { return S.scene !== 'shelf' && S.scene !== 'window'; }, act: function () { set('scene', 'fireplace'); } },
-      { label: 'Christmas shelf', sub: 'Candlelit niche, 30 cm deep', art: '<img class="thumb" src="' + np.thumb + '" alt="">', cls: 'style', sel: function () { return S.scene === 'shelf'; }, act: function () { set('scene', 'shelf'); } },
-      { label: 'Frosty window', sub: 'Snowfall, cocoa, village lights', art: '<img class="thumb" src="' + (window.TH_PAINT.window || {}).thumb + '" alt="">', cls: 'style', sel: function () { return S.scene === 'window'; }, act: function () { set('scene', 'window'); } }]] };
+      { label: 'Fireplace', sub: 'Crackling fire, garland, stockings', art: '<img class="thumb" src="' + fp.thumb + '" alt="">', cls: 'style', sel: function () { return S.scene !== 'shelf' && S.scene !== 'window'; }, act: function () { set('scene', 'fireplace'); } },
+      { label: 'Christmas shelf', sub: 'Candlelit shelves, real size', art: '<img class="thumb" src="' + np.thumb + '" alt="">', cls: 'style', sel: function () { return S.scene === 'shelf'; }, act: function () { set('scene', 'shelf'); } },
+      { label: 'Frosty window', sub: 'Snowfall, lantern, village lights', art: '<img class="thumb" src="' + (window.TH_PAINT.window || {}).thumb + '" alt="">', cls: 'style', sel: function () { return S.scene === 'window'; }, act: function () { set('scene', 'window'); } }]] };
   }
   if (id === 'style') {
     var rec = recommended(), F = window.TH3D ? window.TH3D.FIRE2 : {};
@@ -1443,12 +1444,13 @@ window.addEventListener('resize', function () { uiScale(); rebuild(); });
 uiScale();
 // fire footage per fireplace: small fire for the small fireplaces
 function applyLook() { var T = window.TH3D; if (T && T.setFrame) { T.setFrame(S.frame || 'black'); T.setDrift(S.drift !== false); if (T.setDistance) T.setDistance(S.dist || 'auto'); } }
+function vq(u) { return window.TH_BUILD ? u + (u.indexOf('?') < 0 ? '?' : '&') + 'v=' + window.TH_BUILD : u; } // build id on every asset URL: a new build never mixes with cached old files
 function setClip(id) {
   id = String(id).replace(/^fire:/, '');
   var FILE = { small: 'video/fire_small.mp4', big: 'video/fire.mp4', wide2: 'video/fire_wide2.mp4', wide3: 'video/fire_wide3.mp4' };
   var small = id === 'victorian' || id === 'small', src = /\.mp4$/.test(id) ? id : FILE[id] || (small ? FILE.small : FILE.big);
   VSRC = (small ? window.TH_FIRE_SMALL : window.TH_FIRE) || null;
-  if (CLIP === src) return; CLIP = src; VID.src = src; var pp = VID.play(); if (pp && pp.catch) pp.catch(function () {});
+  if (CLIP === src) return; CLIP = src; VID.src = vq(src); var pp = VID.play(); if (pp && pp.catch) pp.catch(function () {});
 }
 function sceneId() { return S.scene === 'shelf' ? 'niche' : S.scene === 'window' ? 'window' : 'fire:' + fireStyle(); }
 function fireStyle() { var T = window.TH3D; if (!T || !T.FIRE_STYLES) return 'brick'; return T.FIRE_STYLES.indexOf(S.style) >= 0 ? S.style : T.fireStyleFor(diag()); }
@@ -1477,7 +1479,7 @@ function start3d(done) {
       $('scene').insertBefore(api.ren.domElement, fxc);
       fcv.style.display = 'none';
       VID.addEventListener('playing', function () { vidOk = true; VID.retries = 0; fcv.style.display = 'none'; VID.style.display = ''; });
-      VID.addEventListener('error', function () { vidOk = false; var n = (VID.retries = (VID.retries || 0) + 1); if (n <= 4 && CLIP) { setTimeout(function () { VID.src = CLIP + '?r=' + n; var pp = VID.play(); if (pp && pp.catch) pp.catch(function () {}); }, 1500 * n); return; } VID.style.display = 'none'; if (fireOk) { fcv.style.display = ''; rebuild(); } });
+      VID.addEventListener('error', function () { vidOk = false; var n = (VID.retries = (VID.retries || 0) + 1); if (n <= 4 && CLIP) { setTimeout(function () { VID.src = vq(CLIP) + '&r=' + n; var pp = VID.play(); if (pp && pp.catch) pp.catch(function () {}); }, 1500 * n); return; } VID.style.display = 'none'; if (fireOk) { fcv.style.display = ''; rebuild(); } });
       if (!api.D.kind || api.D.kind === 'fire') setClip(api.D.id); else VID.style.display = 'none';
       setTimeout(function () { if (!vidOk && fireOk && M3 && (!M3.D.kind || M3.D.kind === 'fire')) { fcv.style.display = ''; rebuild(); } }, 4000);
       done();
@@ -1485,7 +1487,9 @@ function start3d(done) {
   };
   go();
 }
-detectDiag(function () { loadingBar(true); start3d(function () { loadingBar(false); if (M3) boot(); else loadAll(boot); }); });
+detectDiag(function () { loadingBar(true); start3d(function () { loadingBar(false); if (M3) boot(); else startFailed(); }); });
+function startFailed() { // never fall back silently to old pictures: say so and offer a retry
+  overlay('fail', { title: 'The scene could not start', sub: 'Check the connection, then try again.', rows: [[{ label: 'Try again', cls: 'btn', act: function () { location.reload(); } }]] }); }
 function boot() {
   if (RENDER) { ['fire', 'logs', 'logsLit', 'fx', 'ui'].forEach(function (id) { $(id).style.display = 'none'; }); layout(); paintRoom(); return; }
   initGL();
