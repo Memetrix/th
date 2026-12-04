@@ -614,7 +614,7 @@ async function startWindow2(host) {
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 16 / 9, 2, 60000);
   const lightsTex = await Promise.all([0, 1, 2, 3].map(k => load('img/win_lights' + k + '.webp').catch(() => null)));
   const NO = ((PAINTS && PAINTS.niche) || {}).objects || {}, tSnow = rep(await load('img/tex_snow.jpg')), WPAINTS = {};
-  if (!/winpass=1/.test(QS)) await Promise.all(['27', '43', '55', '65', '85'].map(async k => { if (!PAINT['paint' + k]) return; const t = await load(PAINT['paint' + k]); if (t.image && t.image.width > 1) WPAINTS[k] = { tex: t }; }));
+  const WLOAD = {}, wlayKey = (W) => W < 70 ? '27' : Math.abs(W - 95.19) < 3 ? '43' : Math.abs(W - 121.76) < 3 ? '55' : Math.abs(W - 143.9) < 3 ? '65' : Math.abs(W - 166.0) < 3 ? '75' : Math.abs(W - 188.2) < 3 ? '85' : null;   // the painted view is loaded only for the size shown
   const tex = {}; await Promise.all([['sprig', 'img/win_sprig.webp'], ['bird', 'img/win_bird.webp'], ['lantern', 'img/niche_lantern.webp'], ['cedar', 'img/niche_cedar.webp']].map(async p => { tex[p[0]] = await load(p[1]); }));
   let built = null, Wc = 60, Hc = 34, Dv = 110, ey = 15, fullW = 1920, fullH = 1080;
   const v = new THREE.Vector3(), snowM = new THREE.Matrix4();
@@ -623,6 +623,7 @@ async function startWindow2(host) {
   const fill = new THREE.HemisphereLight(0x8a90b0, 0x3a2a1c, 1.0);
   scene.add(cl, moon, moon.target, fill);
   function build() {
+    { const k = wlayKey(Wc); if (k && !/winpass=1/.test(QS) && PAINT['paint' + k] && !WPAINTS[k] && WLOAD[k] !== 'none') { if (!WLOAD[k]) WLOAD[k] = load(PAINT['paint' + k]).then(t => { if (t.image && t.image.width > 1) WPAINTS[k] = { tex: t }; else WLOAD[k] = 'none'; if (wlayKey(Wc) === k) { build(); project(0, ey); } }); return; } }
     if (built) { scene.remove(built.group); built.group.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
     // The TV bezel IS the steel window frame: a matte lip at the screen edge, the glass right behind it, slim steel bars across it.
     // No room-side sill (it could not be inside the frame); outside the glass a snowy ledge with a lantern, greenery and a robin.
@@ -676,10 +677,10 @@ async function startWindow2(host) {
     { const c = document.createElement('canvas'); c.width = 512; c.height = 32; const x = c.getContext('2d'); for (let i = 0; i < 512; i++) { const h = 10 + 8 * Math.abs(Math.sin(i * 0.05) * Math.sin(i * 0.013 + 1)) + Math.random() * 3; const gr = x.createLinearGradient(0, 32, 0, 32 - h); gr.addColorStop(0, 'rgba(235,240,250,.85)'); gr.addColorStop(1, 'rgba(235,240,250,0)'); x.fillStyle = gr; x.fillRect(i, 32 - h, 1, h); }
       const st = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, 2.2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, toneMapped: false, color: 0x9aa4b8 })); st.position.set(0, lw + 1.1, zg - 0.1); st.renderOrder = 39; g.add(st); }
     const base = ly + 3.6, wicks = [], X = Math.min(W, 130); let glowM = null;
-    const WLAY = W < 70 ? '27' : Math.abs(W - 95.19) < 3 ? '43' : Math.abs(W - 121.76) < 3 ? '55' : Math.abs(W - 143.9) < 3 ? '65' : Math.abs(W - 188.2) < 3 ? '85' : null, WPAINT = WLAY && WPAINTS[WLAY], WPASS = /winpass=1/.test(QS);
+    const WLAY = W < 70 ? '27' : Math.abs(W - 95.19) < 3 ? '43' : Math.abs(W - 121.76) < 3 ? '55' : Math.abs(W - 143.9) < 3 ? '65' : Math.abs(W - 166.0) < 3 ? '75' : Math.abs(W - 188.2) < 3 ? '85' : null, WPAINT = WLAY && WPAINTS[WLAY], WPASS = /winpass=1/.test(QS);
     if (WPASS || WPAINT) { // 55": the ledge objects as rough proxies (structure for the painter), or as masked cut-outs of the painted photo
       const C = (c) => new THREE.MeshLambertMaterial({ color: c }), add = (geo, col, x, y, z, name, ry) => { const m = new THREE.Mesh(geo, C(col)); m.position.set(x, y, z); if (ry) m.rotation.y = ry; m.userData.obj = name; m.castShadow = true; g.add(m); return m; };
-      const lx = WLAY === '65' ? x0 + pw * (Math.round((-0.27 * X - x0) / pw - 0.5) + 0.5) : -0.27 * X, lz = -15,   /* 65": the lantern stands in the middle of a pane, not behind a bar */ ly0 = ly + hAt(lx, lz) - 1, bx = 0.24 * X, bz = -19, by0 = ly + hAt(bx, bz) - 1, sx = -0.08 * X, sz0 = -10, sy0 = ly + hAt(sx, sz0) - 1;
+      const lx = (WLAY === '65' || WLAY === '75') ? x0 + pw * (Math.round((-0.27 * X - x0) / pw - 0.5) + 0.5) : -0.27 * X, lz = -15,   /* 65": the lantern stands in the middle of a pane, not behind a bar */ ly0 = ly + hAt(lx, lz) - 1, bx = 0.24 * X, bz = -19, by0 = ly + hAt(bx, bz) - 1, sx = -0.08 * X, sz0 = -10, sy0 = ly + hAt(sx, sz0) - 1;
       add(new THREE.BoxGeometry(10, 14, 10), 0x1c1c1c, lx, ly0 + 7, lz, 'lantern'); add(new THREE.ConeGeometry(7, 4, 4), 0x1c1c1c, lx, ly0 + 16, lz, 'lantern', Math.PI / 4); add(new THREE.TorusGeometry(2.8, 0.4, 8, 20), 0x1c1c1c, lx, ly0 + 20.5, lz, 'lantern'); add(new THREE.CylinderGeometry(2.9, 2.9, 6, 20), 0xf1ead8, lx, ly0 + 4, lz, 'lantern');
       { const b = add(new THREE.SphereGeometry(3.6, 20, 14), 0x8a6a4a, bx, by0 + 5, bz, 'bird'); b.scale.set(1.5, 1, 1); add(new THREE.SphereGeometry(2.3, 16, 12), 0xc4552a, bx - 3.6, by0 + 7.4, bz, 'bird'); }
       { const sp = add(new THREE.SphereGeometry(1, 16, 10), 0x3e6b38, sx, sy0 + 1.5, sz0, 'sprig'); sp.scale.set(8, 1.6, 3); }
@@ -693,7 +694,7 @@ async function startWindow2(host) {
         bk.scale.set(W * f, H * f, 1); bk.position.set(0, ey + (H / 2 - ey) * f, -zd);
         g.children.forEach(m => { if (m.userData.obj || m.userData.bank) m.visible = false; }); lit.forEach(L => { L.mesh.visible = false; L.on = 1e9; }); wicks.length = 0;
         // the lantern candle in the photo is a live light: a warm glow around its flame that flickers and sways on the snow and the glass
-        const FL = { '27': [0.2515, 0.6594], '43': [0.2362, 0.7643], '55': [0.2416, 0.7951], '65': [0.1547, 0.7824], '85': [0.314, 0.7773] }[WLAY];
+        const FL = { '27': [0.2515, 0.6594], '43': [0.2362, 0.7643], '55': [0.2416, 0.7951], '65': [0.1547, 0.7824], '75': [0.3074, 0.7758], '85': [0.314, 0.7773] }[WLAY];
         if (FL) { const zf = -6, s = (Dv - zf) / Dv, px = -W / 2 + FL[0] * W, py = H * (1 - FL[1]), P = new THREE.Vector3(px * s, ey + (py - ey) * s, zf);
           const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), gr = x.createRadialGradient(64, 64, 0, 64, 64, 64);
           gr.addColorStop(0, 'rgba(255,190,110,1)'); gr.addColorStop(0.25, 'rgba(255,150,70,.45)'); gr.addColorStop(1, 'rgba(255,120,40,0)'); x.fillStyle = gr; x.fillRect(0, 0, 128, 128);
@@ -952,11 +953,13 @@ async function startNiche2(host) {
   const SHFLAT = /shelfflat=1/.test(QS), NOV2 = /[?&]v2=0/.test(QS) || SHFLAT;   /* A/B/C comparison: shelfflat=1 = one static painted picture, v2=0 = the previous build */
   const V2NP = /v2niche=1/.test(QS), V2PASS = /v2pass=1/.test(QS) || V2NP, V2ID = /v2id=1/.test(QS), V2FORCE = /v2force=1/.test(QS), V2MODS = (V2PASS || V2ID || V2FORCE || ((PAINT.v2obj55 || PAINT.v2beauty55) && !NOV2)) ? await import('./shelfmodels.js') : null;
   // method E paints per screen size: the lit 3D frame re-photographed ("move nothing"), plus the same photo with the objects removed for the walls
-  const BEAUT = {}, BEAUTW = {}; if (!NOV2 && !V2PASS && !V2ID && !V2FORCE && !/beauty=0/.test(QS)) await Promise.all(['27', '43', '55', '65', '75', '85'].map(async k => { if (PAINT['v2beauty' + k]) { BEAUT[k] = await load(PAINT['v2beauty' + k]); if (PAINT['v2beauty' + k + 'wall']) BEAUTW[k] = await load(PAINT['v2beauty' + k + 'wall']); } }));
-  const V2OBJ = PAINT.v2obj55 && !NOV2 && !V2PASS && !V2ID ? await load(PAINT.v2obj55) : null, V2NICHE = PAINT.v2niche55 && !NOV2 && !V2PASS && !V2ID ? await load(PAINT.v2niche55) : null;
-  await Promise.all(['27', '43', '55', '85'].map(async k => { PAINTL[k] = SHELFPASS ? true : (PAINT['paint' + k] ? await load(PAINT['paint' + k]) : null);
+  // method E paints per screen size (the lit 3D frame re-photographed, plus the same photo with the objects removed for the walls): loaded only for the size shown
+  const BEAUT = {}, BEAUTW = {}, BLOAD = {}, BMODE = !NOV2 && !V2PASS && !V2ID && !V2FORCE && !/beauty=0/.test(QS);
+  const V2DEV = (V2FORCE || /beauty=0/.test(QS)) && !NOV2 && !V2PASS && !V2ID;   // the 55" object photo dresses the models only for new method-E layout renders and the C comparison
+  const V2OBJ = PAINT.v2obj55 && V2DEV ? await load(PAINT.v2obj55) : null, V2NICHE = PAINT.v2niche55 && V2DEV ? await load(PAINT.v2niche55) : null;
+  if (NOV2 || SHELFPASS) await Promise.all(['27', '43', '55', '85'].map(async k => { PAINTL[k] = SHELFPASS ? true : (PAINT['paint' + k] ? await load(PAINT['paint' + k]) : null);
     if (!SHELFPASS && PAINT['clean' + k]) { CLEANL[k] = await load(PAINT['clean' + k]); const mt = await load(PAINT['mask' + k]); if (mt.image && mt.image.width > 1) { const c = document.createElement('canvas'); c.width = 960; c.height = 540; const x = c.getContext('2d'); x.drawImage(mt.image, 0, 0, 960, 540); MASKL[k] = x.getImageData(0, 0, 960, 540).data; } } }));
-  const tex = {}, nrm = {}; await Promise.all(Object.keys(O).map(async n => { tex[n] = await load('img/niche_' + n + '.webp'); if (tex[n].image && tex[n].image.width > 1) try { nrm[n] = reliefNormal(tex[n].image); } catch (e) {} }));
+  const tex = {}, nrm = {}; let CARDS = false, CLOAD = null; const loadCards = () => Promise.all(Object.keys(O).map(async n => { tex[n] = await load('img/niche_' + n + '.webp'); if (tex[n].image && tex[n].image.width > 1) try { nrm[n] = reliefNormal(tex[n].image); } catch (e) {} }));   // ends loadCards
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 16 / 9, 2, 5000), v = new THREE.Vector3();
   const amb = new THREE.HemisphereLight(0x6a7088, 0x1a120c, 0.22); scene.add(amb);
   // the candles' light that a round object catches on its face (cards are flat): a soft warm fill from the room side, no shadows
@@ -966,6 +969,10 @@ async function startNiche2(host) {
   const POOL = ['candles', 'minitree', 'gingerbread', 'nutcracker', 'snowglobe', 'reindeer', 'lantern', 'baubles', 'sprigs', 'church', 'angel', 'tapers', 'whitetree', 'gifts', 'cookies', 'rosemary', 'sled', 'pyramid', 'startlight', 'silverbaubles', 'cedar', 'eucalyptus', 'icicles'];
   let built = null, Wc = 60, Hc = 34, Dv = VIEW_CM, ey = 17, fullW = 1920, fullH = 1080;
   function build() {
+    const vk0 = V2MODS ? V2MODS.layoutKey(Wc) : null, again = () => { if (Wc) { build(); project(0, ey); } };
+    if (BMODE && vk0 && PAINT['v2beauty' + vk0] && !BEAUT[vk0]) { if (!BLOAD[vk0]) BLOAD[vk0] = Promise.all([load(PAINT['v2beauty' + vk0]), PAINT['v2beauty' + vk0 + 'wall'] ? load(PAINT['v2beauty' + vk0 + 'wall']) : null]).then(([a, b]) => { BEAUT[vk0] = a; if (b) BEAUTW[vk0] = b; if (V2MODS.layoutKey(Wc) === vk0) again(); }); return; }
+    const cardsNeeded = !(vk0 && (BEAUT[vk0] || V2PASS || V2ID || V2FORCE || (vk0 === '55' && V2OBJ)));
+    if (cardsNeeded && !CARDS) { if (!CLOAD) CLOAD = loadCards().then(() => { CARDS = true; again(); }); return; }
     if (built) { scene.remove(built.group); built.lights.forEach(l => { scene.remove(l); if (l.shadow && l.shadow.map) l.shadow.map.dispose(); }); }
     const g = new THREE.Group(), W = Wc, H = Hc, lw = lipWidth(W), fm = frameMat(0.5);
     const shelves = H < 60 ? 1 : H < 100 ? 2 : 3, Dp = H < 45 ? 20 : 30, kind = H < 45 ? 'shadow box' : shelves === 1 ? 'deep shelf' : 'alcove';
