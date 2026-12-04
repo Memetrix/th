@@ -938,8 +938,9 @@ async function startNiche2(host) {
   const SHELFPASS = /shelfpass=1/.test(QS), PAINTL = {}, CLEANL = {}, MASKL = {};
   // v2 (55"): detailed real-size models, painted as one picture from the viewer camera on a transparent background; the niche painted on its own
   const SHFLAT = /shelfflat=1/.test(QS), NOV2 = /[?&]v2=0/.test(QS) || SHFLAT;   /* A/B/C comparison: shelfflat=1 = one static painted picture, v2=0 = the previous build */
-  const V2NP = /v2niche=1/.test(QS), V2PASS = /v2pass=1/.test(QS) || V2NP, V2ID = /v2id=1/.test(QS), V2MODS = (V2PASS || V2ID || (PAINT.v2obj55 && !NOV2)) ? await import('./shelfmodels.js') : null;
-  const V2BEAUTY = PAINT.v2beauty55 && !NOV2 && !V2PASS && !V2ID && !/beauty=0/.test(QS) ? await load(PAINT.v2beauty55) : null, V2BEAUTYW = V2BEAUTY && PAINT.v2beauty55wall ? await load(PAINT.v2beauty55wall) : null;
+  const V2NP = /v2niche=1/.test(QS), V2PASS = /v2pass=1/.test(QS) || V2NP, V2ID = /v2id=1/.test(QS), V2FORCE = /v2force=1/.test(QS), V2MODS = (V2PASS || V2ID || V2FORCE || ((PAINT.v2obj55 || PAINT.v2beauty55) && !NOV2)) ? await import('./shelfmodels.js') : null;
+  // method E paints per screen size: the lit 3D frame re-photographed ("move nothing"), plus the same photo with the objects removed for the walls
+  const BEAUT = {}, BEAUTW = {}; if (!NOV2 && !V2PASS && !V2ID && !V2FORCE && !/beauty=0/.test(QS)) await Promise.all(['27', '43', '55'].map(async k => { if (PAINT['v2beauty' + k]) { BEAUT[k] = await load(PAINT['v2beauty' + k]); if (PAINT['v2beauty' + k + 'wall']) BEAUTW[k] = await load(PAINT['v2beauty' + k + 'wall']); } }));
   const V2OBJ = PAINT.v2obj55 && !NOV2 && !V2PASS && !V2ID ? await load(PAINT.v2obj55) : null, V2NICHE = PAINT.v2niche55 && !NOV2 && !V2PASS && !V2ID ? await load(PAINT.v2niche55) : null;
   await Promise.all(['27', '43', '55', '85'].map(async k => { PAINTL[k] = SHELFPASS ? true : (PAINT['paint' + k] ? await load(PAINT['paint' + k]) : null);
     if (!SHELFPASS && PAINT['clean' + k]) { CLEANL[k] = await load(PAINT['clean' + k]); const mt = await load(PAINT['mask' + k]); if (mt.image && mt.image.width > 1) { const c = document.createElement('canvas'); c.width = 960; c.height = 540; const x = c.getContext('2d'); x.drawImage(mt.image, 0, 0, 960, 540); MASKL[k] = x.getImageData(0, 0, 960, 540).data; } } }));
@@ -965,7 +966,8 @@ async function startNiche2(host) {
     box(-W / 2 - 3, W / 2 + 3, H, H + 3, -Dp, -2, tPlaster, [70, 70], 0x7a746c);
     // shelf heights: evenly split; each oak board 2.5 cm on black steel brackets near its ends
     let levels = [0]; for (let i = 1; i < shelves; i++) levels.push(Math.round(H * i / shelves));
-    const V2 = !!V2MODS && Math.abs(W - 121.76) < 3;
+    const VK = V2MODS ? V2MODS.layoutKey(W) : null, V2BEAUTY = VK && BEAUT[VK], V2BEAUTYW = VK && BEAUTW[VK];
+    const V2 = !!VK && (V2PASS || V2ID || V2FORCE || !!V2BEAUTY || (VK === '55' && !!V2OBJ));
     const LAY = V2 ? null : W < 70 ? '27' : Math.abs(W - 121.76) < 3 ? '55' : Math.abs(W - 95.19) < 3 ? '43' : Math.abs(W - 188.2) < 3 ? '85' : null, PAINTX = LAY && PAINTL[LAY], PROXY = !!PAINTX;
     const LIT = PROXY && !SHELFPASS && !!(CLEANL[LAY] && MASKL[LAY]);
     // the painted 55" shelf has two floating oak boards (measured on the painting): the lower one 9 cm above the niche floor
@@ -974,13 +976,13 @@ async function startNiche2(host) {
       [-W * 0.36, W * 0.36].forEach(x => { const br = new THREE.Mesh(new THREE.BoxGeometry(0.6, 6, Dp * 0.6), fm); br.position.set(x, y - 2.5 - 3, -Dp + Dp * 0.3); br.castShadow = true; br.visible = !PROXY; g.add(br);
         const ar = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.2, Dp * 0.8), fm); ar.position.set(x, y - 3.1, -Dp + Dp * 0.4); ar.visible = !PROXY; g.add(ar); /* the painting has its own brackets */ }); });
     const used = new Set(), items = [], wicks = []; let globe = null;
-    if (V2) { const objs = V2MODS.buildShelf55(THREE, levels[0], levels[1]); g.updateMatrixWorld(true);
+    if (V2) { const objs = VK === '55' ? V2MODS.buildShelf55(THREE, levels[0], levels[1]) : V2MODS.buildShelfLayout(THREE, VK, levels, Dp); g.updateMatrixWorld(true);
       const pc = new THREE.PerspectiveCamera(30, 16 / 9, 2, 5000), Dp0 = viewCm(W), e0 = H * EYE, k = 2 / Dp0; pc.position.set(0, e0, Dp0); pc.lookAt(0, e0, 0); pc.updateMatrixWorld();
       pc.projectionMatrix.makePerspective((-W / 2) * k, (W / 2) * k, (H - e0) * k, (0 - e0) * k, 2, 5000); const v3 = new THREE.Vector3();
       objs.forEach((o, i) => { g.add(o.group); o.wicks.forEach(w => wicks.push(w)); if (o.glow) wicks.push(Object.assign(o.glow.clone(), { glow: true })); if (o.globe) globe = o.globe;
         o.group.traverse(m => { if (!m.isMesh) return; m.userData.v2 = o.name;
           if (V2ID) { m.material = new THREE.MeshBasicMaterial({ toneMapped: false, color: new THREE.Color().setHSL(i / 14, 1, 0.5) }); return; }
-          if (V2OBJ) { // the painted objects projected from the viewer camera onto the real meshes; the paint carries the colour, the lights the form
+          if (V2OBJ && VK === '55') { // the painted objects projected from the viewer camera onto the real meshes; the paint carries the colour, the lights the form
             m.updateMatrixWorld(true); const geo = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone(), P = geo.attributes.position, uv = new Float32Array(P.count * 2);
             for (let q = 0; q < P.count; q++) { v3.fromBufferAttribute(P, q).applyMatrix4(m.matrixWorld).project(pc); uv[q * 2] = (v3.x + 1) / 2; uv[q * 2 + 1] = (v3.y + 1) / 2; }
             geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.computeVertexNormals(); m.geometry = geo;
@@ -990,7 +992,7 @@ async function startNiche2(host) {
       api.v2Names = objs.map(o => o.name);
       if (V2NP) objs.forEach(o => { o.group.visible = false; });   // the niche alone (walls, shelves), for its own painting
       else if (V2PASS || V2ID) g.children.forEach(m => { if (m.isMesh && !m.userData.v2) m.visible = false; });   // objects only: no walls, shelves or lip
-      if (V2NICHE) g.children.forEach(m => { if (!m.isMesh || m.userData.lip || m.userData.v2) return; const geo = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone(), P = geo.attributes.position, uv = new Float32Array(P.count * 2);
+      if (V2NICHE && VK === '55') g.children.forEach(m => { if (!m.isMesh || m.userData.lip || m.userData.v2) return; const geo = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone(), P = geo.attributes.position, uv = new Float32Array(P.count * 2);
         m.updateMatrixWorld(true); for (let q = 0; q < P.count; q++) { v3.fromBufferAttribute(P, q).applyMatrix4(m.matrixWorld).project(pc); uv[q * 2] = (v3.x + 1) / 2; uv[q * 2 + 1] = (v3.y + 1) / 2; }
         geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.computeVertexNormals(); m.geometry = geo; m.material = new THREE.MeshLambertMaterial({ map: V2NICHE, emissive: 0xffe2c4, emissiveMap: V2NICHE, emissiveIntensity: 0.06 }); m.receiveShadow = true; });
     }
@@ -1223,7 +1225,12 @@ async function startNiche2(host) {
         dx = A * (0.35 * Math.sin(t * 2.3 + i) + 0.6 * gust * Math.sin(t * 5 + i)); dy = A * (0.15 * Math.sin(t * 3.1 + i * 2) - 0.4 * gust); f *= fade; }
       l.intensity = 900 * Math.max(0.05, f); l.position.set(p.x + dx, p.y + 1.2 + dy, p.z + 1.2); });
     amb.intensity = (0.22 * pm + 0.01) * (live ? fade : 1); bounce.intensity = 9000 * pm * 0.95 * (live ? fade : 1); }
+  let rlLast = 0, rlEma = 16, rlSlow = 0, rlStart = 0;
   function relightFrame(t, fade) {
+    const now = performance.now(); if (!rlStart) rlStart = now; if (rlLast) rlEma += ((now - rlLast) - rlEma) * 0.05; rlLast = now;
+    // automatic fallback: if the TV can't keep ~25 fps with live light for 3 s, keep the photo with its painted light (ratio 1)
+    if (now - rlStart > 2500) { rlSlow = rlEma > 40 ? rlSlow + 1 : 0; if (rlSlow > 75 && !built.relightOff) { built.relightOff = true; api.relightOff = true; console.warn('relight off: ' + rlEma.toFixed(1) + ' ms/frame'); } }
+    if (built.relightOff) { const U = built.relight; U.live.value = U.stat.value; ren.setRenderTarget(null); built.beauty.color.setScalar(fade); ren.render(scene, cam); return; }
     ren.getDrawingBufferSize(bsz); const w = Math.max(64, bsz.x >> 1), h = Math.max(36, bsz.y >> 1);
     if (!RT || RT[0].width !== w || RT[0].height !== h) { if (RT) RT.forEach(r => r.dispose()); RT = [0, 1].map(() => new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, magFilter: THREE.LinearFilter, minFilter: THREE.LinearFilter, depthBuffer: true })); }
     const U = built.relight; U.res.value.copy(bsz); ren.shadowMap.autoUpdate = false; scene.overrideMaterial = irr;

@@ -74,3 +74,19 @@ export function buildShelf55(THREE, y0, y1) {
     put(o, new THREE.OctahedronGeometry(1.1), gold, x, y + 8.4, z + 3.2); }
   return out;
 }
+
+// Other screen sizes reuse the same real-size models, placed by layout: [name, x centre, z centre, shelf index] (cm, niche coordinates).
+// Objects keep their true size; only where they stand changes. Back faces never go behind the back wall (depth Dp).
+export const LAYOUTS = {
+  '27': [['candles', -18.5, -9, 0], ['gingerbread', 1.5, -10, 0], ['snowglobe', 18, -9, 0], ['sprigs', -4, -3.2, 0]],
+  '43': [['nutcracker', -37.5, -17, 0], ['startlight', 2, -24, 0], ['candles', -24.5, -11, 0], ['gingerbread', -6, -16, 0], ['snowglobe', 11, -10, 0], ['lantern', 25, -16, 0], ['minitree', 39.5, -18, 0], ['sprigs', -13, -4, 0], ['baubles', 32, -5, 0]],
+};
+export function layoutKey(W) { return W < 70 ? '27' : Math.abs(W - 95.19) < 3 ? '43' : Math.abs(W - 121.76) < 3 ? '55' : null; }
+export function buildShelfLayout(THREE, key, levels, Dp) {
+  const L = LAYOUTS[key]; if (!L) return null;
+  const all = buildShelf55(THREE, 0, 0), bb = new THREE.Box3(), c = new THREE.Vector3(), out = [];
+  L.forEach(([name, x, z, row]) => { const o = all.find(a => a.name === name); if (!o) return; o.group.updateMatrixWorld(true); bb.setFromObject(o.group); bb.getCenter(c);
+    let dz = z - c.z; if (bb.min.z + dz < -Dp + 1) dz = -Dp + 1 - bb.min.z; const d = new THREE.Vector3(x - c.x, (levels[row] || 0) - bb.min.y, dz);
+    o.group.children.forEach(m => m.position.add(d)); o.wicks.forEach(w => w.add(d)); if (o.glow) o.glow.add(d); if (o.globe) { o.globe.x += d.x; o.globe.y += d.y; o.globe.z += d.z; } out.push(o); });
+  return out;
+}
