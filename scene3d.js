@@ -976,7 +976,14 @@ async function startNiche2(host) {
       [-W * 0.36, W * 0.36].forEach(x => { const br = new THREE.Mesh(new THREE.BoxGeometry(0.6, 6, Dp * 0.6), fm); br.position.set(x, y - 2.5 - 3, -Dp + Dp * 0.3); br.castShadow = true; br.visible = !PROXY; g.add(br);
         const ar = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.2, Dp * 0.8), fm); ar.position.set(x, y - 3.1, -Dp + Dp * 0.4); ar.visible = !PROXY; g.add(ar); /* the painting has its own brackets */ }); });
     const used = new Set(), items = [], wicks = []; let globe = null;
-    if (V2) { const objs = VK === '55' ? V2MODS.buildShelf55(THREE, levels[0], levels[1]) : V2MODS.buildShelfLayout(THREE, VK, levels, Dp); g.updateMatrixWorld(true);
+    if (V2) { const objs = VK === '55' ? V2MODS.buildShelf55(THREE, levels[0], levels[1]) : V2MODS.buildShelfLayout(THREE, VK, levels, Dp, V2OBJ && !V2ID ? o => {   // dress the models with the 55" object photo: UVs from the 55" camera while they stand at their 55" spots, then they move here
+        const W5 = 121.76, H5 = W5 * 9 / 16, D5 = viewCm(W5), e5 = H5 * EYE, k5 = 2 / D5, p5 = new THREE.PerspectiveCamera(30, 16 / 9, 2, 5000), q = new THREE.Vector3(); p5.position.set(0, e5, D5); p5.lookAt(0, e5, 0); p5.updateMatrixWorld();
+        p5.projectionMatrix.makePerspective((-W5 / 2) * k5, (W5 / 2) * k5, (H5 - e5) * k5, (0 - e5) * k5, 2, 5000); const glowy = o.name === 'startlight' || o.name === 'candles';
+        o.group.traverse(m => { if (!m.isMesh) return; m.updateMatrixWorld(true); const geo = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone(), P = geo.attributes.position, uv = new Float32Array(P.count * 2);
+          for (let i = 0; i < P.count; i++) { q.fromBufferAttribute(P, i).applyMatrix4(m.matrixWorld).project(p5); uv[i * 2] = (q.x + 1) / 2; uv[i * 2 + 1] = (q.y + 1) / 2; }
+          geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.computeVertexNormals(); m.geometry = geo;
+          m.material = new THREE.MeshStandardMaterial({ map: V2OBJ, roughness: o.name === 'snowglobe' || o.name === 'baubles' ? 0.15 : 0.75, metalness: 0, emissive: 0xffe2c4, emissiveMap: V2OBJ, emissiveIntensity: glowy || m.userData.glow ? 0.45 : 0.08 });
+          m.castShadow = o.name !== 'candles' && !m.userData.glow; m.receiveShadow = o.name !== 'candles' && !m.userData.glow; }); } : null); g.updateMatrixWorld(true);
       const pc = new THREE.PerspectiveCamera(30, 16 / 9, 2, 5000), Dp0 = viewCm(W), e0 = H * EYE, k = 2 / Dp0; pc.position.set(0, e0, Dp0); pc.lookAt(0, e0, 0); pc.updateMatrixWorld();
       pc.projectionMatrix.makePerspective((-W / 2) * k, (W / 2) * k, (H - e0) * k, (0 - e0) * k, 2, 5000); const v3 = new THREE.Vector3();
       objs.forEach((o, i) => { g.add(o.group); o.wicks.forEach(w => wicks.push(w)); if (o.glow) wicks.push(Object.assign(o.glow.clone(), { glow: true })); if (o.globe) globe = o.globe;
