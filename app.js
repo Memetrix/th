@@ -927,15 +927,7 @@ function drawFxNiche(t, dt) {
   if (fade <= 0.01) return;
   var k = L.k;
   // candle flames, re-projected every frame (the viewpoint drifts)
-  DECO.flames.forEach(function (f) {
-    var sp = M3.screen(f.p.x, f.p.y, f.p.z), s = 1 + 0.08 * Math.sin(t * 9 + f.ph) + 0.05 * Math.sin(t * 23 + f.ph * 2), sw = 0.05 * Math.sin(t * 3.1 + f.ph);
-    var fh = 2.4 * s * k, fw = 0.55 * k;
-    fx.save(); fx.translate(sp[0], sp[1]); fx.rotate(sw); fx.globalAlpha = fade;
-    var g = fx.createRadialGradient(0, -fh * 0.3, 0, 0, -fh * 0.35, fh * 0.7);
-    g.addColorStop(0, 'rgba(255,255,235,1)'); g.addColorStop(0.35, 'rgba(255,214,120,.95)'); g.addColorStop(0.75, 'rgba(255,130,30,.6)'); g.addColorStop(1, 'rgba(255,90,10,0)');
-    fx.fillStyle = g; fx.beginPath(); fx.moveTo(0, -fh); fx.bezierCurveTo(fw * 1.2, -fh * 0.45, fw, 0, 0, 0); fx.bezierCurveTo(-fw, 0, -fw * 1.2, -fh * 0.45, 0, -fh); fx.fill();
-    fx.globalCompositeOperation = 'lighter'; fx.globalAlpha = 0.4 * fade * s; var r = 7 * k; fx.drawImage(glowSprite('rgb(255,160,60)'), -r, -fh * 0.4 - r, r * 2, r * 2);
-    fx.restore(); });
+  DECO.flames.forEach(function (f) { var sp = M3.screen(f.p.x, f.p.y, f.p.z); drawFlame(sp[0], sp[1], k, t, f.ph); });
   // steam over the cocoa
   if (DECO.mug) {
     var mp = M3.screen(DECO.mug.x, DECO.mug.y, DECO.mug.z);
@@ -960,6 +952,24 @@ function drawFxNiche(t, dt) {
     fx.globalAlpha = (p.vy === 0 ? 0.35 : 0.85) * fade; fx.beginPath(); fx.arc(c[0] + p.x * R, c[1] + p.y * R, Math.max(0.7, p.s * 0.12 * k), 0, 6.283); fx.fill(); });
   fx.restore(); fx.globalAlpha = 1;
 }
+// a real-looking candle flame (about 2.5 cm tall at true size): dark wick, a translucent blue base, a bright near-white core,
+// a soft yellow-orange body that fades out at the tip, a faint halo; height, lean and width flicker with layered noise
+var FLAMEC = null;
+function flameSprite() { if (FLAMEC) return FLAMEC; var c = document.createElement('canvas'); c.width = 64; c.height = 160; var x = c.getContext('2d');
+  x.filter = 'blur(1.6px)';
+  var body = x.createRadialGradient(32, 112, 2, 32, 90, 64); body.addColorStop(0, 'rgba(255,250,235,1)'); body.addColorStop(0.28, 'rgba(255,226,150,.95)'); body.addColorStop(0.6, 'rgba(255,160,60,.7)'); body.addColorStop(1, 'rgba(255,110,30,0)');
+  x.fillStyle = body; x.beginPath(); x.moveTo(32, 8); x.bezierCurveTo(48, 60, 50, 118, 32, 138); x.bezierCurveTo(14, 118, 16, 60, 32, 8); x.fill();
+  var core = x.createRadialGradient(32, 118, 1, 32, 112, 22); core.addColorStop(0, 'rgba(255,255,255,1)'); core.addColorStop(1, 'rgba(255,255,240,0)'); x.fillStyle = core; x.beginPath(); x.ellipse(32, 112, 9, 22, 0, 0, 6.283); x.fill();
+  var blue = x.createRadialGradient(32, 136, 1, 32, 134, 12); blue.addColorStop(0, 'rgba(90,130,255,.75)'); blue.addColorStop(1, 'rgba(90,130,255,0)'); x.fillStyle = blue; x.beginPath(); x.ellipse(32, 134, 9, 8, 0, 0, 6.283); x.fill();
+  x.filter = 'none'; x.strokeStyle = 'rgba(30,20,15,.9)'; x.lineWidth = 2; x.beginPath(); x.moveTo(32, 150); x.quadraticCurveTo(33, 140, 31, 128); x.stroke();
+  return (FLAMEC = c); }
+function drawFlame(x, y, k, t, ph) {
+  var n = Math.sin(t * 7.3 + ph) * 0.5 + Math.sin(t * 13.1 + ph * 1.7) * 0.3 + Math.sin(t * 2.1 + ph * 0.6) * 0.2, h = 2.6 * k * (1 + 0.07 * n), w = h * 0.42 * (1 - 0.04 * n), lean = 0.06 * Math.sin(t * 0.9 + ph) + 0.03 * n;
+  fx.save(); fx.globalAlpha = fade; fx.globalCompositeOperation = 'lighter';
+  var r = 5 * k; fx.globalAlpha = 0.16 * fade * (1 + 0.1 * n); fx.drawImage(glowSprite('rgb(255,170,80)'), x - r, y - h * 0.6 - r, r * 2, r * 2);   // halo
+  fx.globalCompositeOperation = 'source-over'; fx.globalAlpha = fade; fx.translate(x, y + h * 0.16); fx.rotate(lean);
+  fx.drawImage(flameSprite(), -w / 2, -h, w, h * 160 / 138); fx.restore(); fx.globalAlpha = 1;
+}
 function videoFlick() {
   if (!VSRC || !vidOk) return null;
   var i = Math.floor((VID.currentTime % VSRC.dur) * VSRC.fps) % VSRC.b.length, j = (i + 1) % VSRC.b.length, fr = (VID.currentTime * VSRC.fps) % 1;
@@ -981,16 +991,7 @@ function drawFx3D(t, dt) {
   // dim the video for the Embers preset
   if (S.preset === 'embers') { fx.fillStyle = 'rgba(0,0,0,.42)'; fx.fillRect(V.x, V.y, V.w, V.h * 0.72); }
   // candle flames
-  DECO.flames.forEach(function (f) {
-    var s = 1 + 0.08 * Math.sin(t * 9 + f.ph) + 0.05 * Math.sin(t * 23 + f.ph * 2), sw = 0.04 * Math.sin(t * 3.1 + f.ph);
-    var fh = 3.0 * s * k, fw = 0.75 * k;
-    fx.save(); fx.translate(f.sx, f.sy + 1.2 * k); fx.rotate(sw); fx.globalAlpha = fade;
-    var g = fx.createRadialGradient(0, -fh * 0.3, 0, 0, -fh * 0.35, fh * 0.7);
-    g.addColorStop(0, 'rgba(255,255,235,1)'); g.addColorStop(0.35, 'rgba(255,214,120,.95)'); g.addColorStop(0.75, 'rgba(255,130,30,.6)'); g.addColorStop(1, 'rgba(255,90,10,0)');
-    fx.fillStyle = g; fx.beginPath(); fx.moveTo(0, -fh); fx.bezierCurveTo(fw * 1.2, -fh * 0.45, fw, 0, 0, 0); fx.bezierCurveTo(-fw, 0, -fw * 1.2, -fh * 0.45, 0, -fh); fx.fill();
-    fx.globalCompositeOperation = 'lighter'; fx.globalAlpha = 0.45 * fade * s;
-    var r = 9 * k; fx.drawImage(glowSprite('rgb(255,160,60)'), -r, -fh * 0.4 - r, r * 2, r * 2);
-    fx.restore(); });
+  DECO.flames.forEach(function (f) { drawFlame(f.sx, f.sy + 1.2 * k, k, t, f.ph); });
   fx.globalAlpha = 1;
 }
 
@@ -1349,8 +1350,9 @@ function showWebStart() {
   overlay('webstart', { title: 'Choose a scene', sub: 'Shown at the true size of a ' + diag() + '″ screen. Press OK to start full screen.', focusR: 0, focusC: 0, rows: [[
     { label: 'Christmas shelf', sub: 'Candlelit niche', art: '<img class="thumb" src="' + (th.niche || {}).thumb + '" alt="">', cls: 'style', act: pick('shelf') },
     { label: 'Frosty window', sub: 'Snowfall and village lights', art: '<img class="thumb" src="' + (th.window || {}).thumb + '" alt="">', cls: 'style', act: pick('window') },
-    { label: 'Fireplace', sub: 'Crackling fire', art: '<img class="thumb" src="' + 'img/thumb_f2_' + fireStyle() + '.jpg' + '" alt="">', cls: 'style', act: pick('fireplace') }]] }, '<div class="hello"><span class="mark big"></span><h1>True Hearth</h1></div>');
+    { label: 'Fireplace', sub: 'Crackling fire', art: '<img class="thumb" src="' + 'img/thumb_f2_' + fireStyle() + '.jpg' + '" alt="">', cls: 'style', act: pick('fireplace') }]] }, '<div class="hello"><span class="mark big"></span><h1>True Hearth</h1></div><div class="buildtag">' + buildLabel() + '</div>');
 }
+function buildLabel() { var b = window.TH_BUILD || ''; return b ? 'Build ' + b + ' · ' + b.slice(0, 4) + '-' + b.slice(4, 6) + '-' + b.slice(6, 8) + ' ' + b.slice(8, 10) + ':' + b.slice(10, 12) : 'Build: local'; }
 function finishWelcome() { S.welcomed = true; S.pan = 0; save(); closeOverlay(); rebuild(); setTimeout(function () { toast('Press OK any time for fire, music and decorations', 4500); }, 700); }
 function showCredits() {
   var h = '<div class="credits"><h2>True Hearth</h2><p>Christmas scenes drawn at their true size on your TV. The fire is real filmed footage; the crackle is generated live.</p>' +
@@ -1358,7 +1360,7 @@ function showCredits() {
   if (TRACKS.length) { h += '<h3>Music</h3>'; TRACKS.forEach(function (t) { h += '<div class="trk"><b>“' + t.title + '”</b> — Kevin MacLeod (incompetech.com)<br>Licensed under Creative Commons: By Attribution 4.0</div>'; });
     h += '<p class="hint">creativecommons.org/licenses/by/4.0/ · re-encoded for TV playback</p>'; }
   h += '<h3>Fire footage</h3><div class="trk"><b>“A fire is burning in a fireplace with a black background”</b> — IslandHopper X, Pexels<br>pexels.com/video/26583810 · Pexels License</div><div class="trk"><b>“A Burning Firewood on Black Background”</b> — Monsieur Sylvain, Pexels<br>pexels.com/video/5659687 · Pexels License</div>';
-  h += '</div>';
+  h += '<p class="hint build">' + buildLabel() + '</p></div>';
   overlay('credits', { title: '', rows: [[{ label: 'Close', cls: 'btn', act: function () { closeOverlay(); } }]] }, h);
 }
 

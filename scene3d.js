@@ -988,6 +988,12 @@ async function startNiche2(host) {
       lay(back, -Dp * 0.78, -Dp * 0.62); lay(front, -Dp * 0.38, -Dp * 0.18);
       // keep front objects from fully hiding back ones: shift the front row by half a slot
       back.concat(front).forEach(o => items.push(Object.assign(o, { y }))); });
+    // flame safety: around every open flame a volume 16 cm up, 6 cm to each side and 6 cm in depth must stay empty, and nothing may
+    // stand in front of a flame on screen; offending objects are taken off the shelf (candles stay)
+    const flameVol = (o) => { const meta = O[o.n]; if (!meta || !meta.wicks || o.n === 'lantern') return []; return meta.wicks.map(p => { const wx = o.x - o.w / 2 + p[0] * o.w, wy = o.y + o.h * (1 - p[1]); return { x0: wx - 6, x1: wx + 6, y0: wy, y1: wy + 16, z0: o.z - 6, z1: o.z + 6, wx, wy, z: o.z, owner: o }; }); };
+    const hits = (o, v) => o !== v.owner && o.x + o.w / 2 > v.x0 && o.x - o.w / 2 < v.x1 && o.y + o.h > v.y0 - 4 && o.y < v.y1 && ((o.z > v.z0 && o.z < v.z1) || (o.z > v.z && o.y + o.h > v.wy - 4));
+    for (let pass = 0; pass < 3; pass++) { const vols = [].concat(...items.map(flameVol)); for (let i = items.length - 1; i >= 0; i--) { const o = items[i]; if (flameVol(o).length) continue; if (vols.some(v => hits(o, v))) items.splice(i, 1); } }
+    api.flameCheck = () => { const vols = [].concat(...items.map(flameVol)); const bad = []; items.forEach(o => vols.forEach(v => { if (hits(o, v)) bad.push(o.n + ' in the flame volume of ' + v.owner.n); })); return bad; };
     items.forEach(o => { const meta = O[o.n], t = tex[o.n];
       const mat = new THREE.MeshLambertMaterial({ map: soft(t), normalMap: nrm[o.n] || null, transparent: true, premultipliedAlpha: true, alphaTest: 0.01, depthWrite: false, side: THREE.DoubleSide });
       if (meta.glow) { mat.emissive = new THREE.Color(0xffd9a0); mat.emissiveMap = t; mat.emissiveIntensity = 0.35; }

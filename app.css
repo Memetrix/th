@@ -122,3 +122,5 @@ body.scene-fire #edge { display: block; }
 #loadbar { position: fixed; left: 0; right: 0; bottom: 0; height: 4px; background: rgba(255,255,255,.08); opacity: 0; transition: opacity .4s; z-index: 50; pointer-events: none; }
 #loadbar.on { opacity: 1; }
 #loadbar i { display: block; height: 100%; width: 4%; background: linear-gradient(90deg, #ffb35c, #ffd9a0); transition: width .3s; }
+
+.buildtag { position: fixed; right: 18px; bottom: 12px; font-size: 14px; opacity: .45; }
