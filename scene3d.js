@@ -360,6 +360,8 @@ function soft(t) { t.anisotropy = MAXANI; t.premultiplyAlpha = true; t.generateM
 // and nothing light ever touches the screen edge. Inner black parts (muntins, brackets, trim) use the same finish.
 export const FRAME = { black: 0x0b0b0b, grey: 0x3a3b3d, silver: 0x9ea1a5, white: 0xe4e4e1 };
 let FRAMEC = FRAME.black;
+// room simulator: an outside viewer position (cm, relative to the screen's bottom centre) turns the scene into a true portal
+let VIEWOV = null; export function setViewer(v) { VIEWOV = v || null; }
 let DRIFT = 1; // the viewpoint drifts by under 1 cm; can be switched off
 export function setDrift(on) { DRIFT = on ? 1 : 0; }
 export function setFrame(name) { FRAMEC = FRAME[name] || FRAME.black; }
@@ -636,8 +638,11 @@ async function startWindow2(host) {
       const t = frost.clone(); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; const rx = pw / 36, ry = ph / 24, flip = (i + j) % 2 === 0;
       t.repeat.set(flip ? -rx : rx, ry); t.offset.set(flip ? 1 : 1 - rx, 0); t.needsUpdate = true;
       const mm = new THREE.MeshBasicMaterial({ map: t, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.4, toneMapped: false }); fmats.push(mm);
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(pw, ph), mm); m.position.set(x0 + pw * (i + 0.5), y0 + ph * (j + 0.5), zg); m.renderOrder = 5; fz.add(m); }
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(pw, ph), mm); m.position.set(x0 + pw * (i + 0.5), y0 + ph * (j + 0.5), zg); m.renderOrder = 40; fz.add(m); } // the frost is ON the glass: drawn over everything outside
     g.add(fz); fz.setOpacity = (o) => fmats.forEach(m => { m.opacity = o; });
+    // the glass itself: a faint cool reflection of the room (brighter towards the top left) and a slight contrast loss over the outside
+    { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), gr = x.createLinearGradient(0, 0, 64, 64); gr.addColorStop(0, 'rgba(190,200,220,.10)'); gr.addColorStop(0.5, 'rgba(160,170,190,.04)'); gr.addColorStop(1, 'rgba(140,150,170,.02)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
+      const gl = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, y1 - y0), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, toneMapped: false })); gl.position.set(0, (y0 + y1) / 2, zg + 0.05); gl.renderOrder = 41; g.add(gl); }
     // outside at real distances, spread across what this window shows
     const half = (W / 2) / Dv, bk = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: back, toneMapped: false, depthWrite: false }));
     // a real night photograph (85 mm, eye level); its snow-field horizon (30% up the photo) sits at the viewer's eye height
@@ -649,7 +654,7 @@ async function startWindow2(host) {
     const streak = (() => { const c = document.createElement('canvas'); c.width = 16; c.height = 64; const x = c.getContext('2d'), gr = x.createLinearGradient(0, 0, 0, 64);
       gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.3, 'rgba(255,255,255,.9)'); gr.addColorStop(0.7, 'rgba(255,255,255,.9)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
       x.fillStyle = gr; x.beginPath(); x.ellipse(8, 32, 6, 30, 0, 0, 6.283); x.fill(); return new THREE.CanvasTexture(c); })();
-    const layers = [[-30, -350, 0.45, 1.8, 260, 0.7], [-350, -1500, 1.1, 4, 600, 0.45], [-1500, -5000, 2.6, 9, 900, 0.25]].map(L => {
+    const layers = [[-4, -60, 0.4, 1.5, 60, 0.75], [-60, -350, 0.45, 1.8, 220, 0.7], [-350, -1500, 1.1, 4, 600, 0.45], [-1500, -5000, 2.6, 9, 900, 0.25]].map(L => {
       const cnt = L[4], geo = new THREE.PlaneGeometry(L[2], L[3]), mesh = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ map: streak, transparent: true, depthWrite: false, color: 0xe4ecff, opacity: L[5], toneMapped: false }), cnt);
       const P = new Float32Array(cnt * 3), sp = new Float32Array(cnt);
       for (let i = 0; i < cnt; i++) { const z = L[0] + Math.random() * (L[1] - L[0]), d = Dv - z; P[i * 3] = (Math.random() - 0.5) * 2.2 * d * half; P[i * 3 + 1] = ey + (Math.random() - 0.5) * 2.2 * d * half * H / W; P[i * 3 + 2] = z; sp[i] = 0.6 + Math.random() * 0.8; }
@@ -674,9 +679,9 @@ async function startWindow2(host) {
     scene.add(g); built = { group: g, layers, lit, wicks, mugTop: null, fz, panes }; api.frameProfile = { W, rail: lw, muntin: MU, panes: cols, rows: rws };
     api.wicks = wicks; api.mugTop = null;
   }
-  function project(ex, eyy) { // off-axis frustum: the opening (z = 0) maps exactly onto the screen
-    cam.position.set(ex, eyy, Dv); cam.lookAt(ex, eyy, 0); cam.updateMatrixWorld();
-    const n = 2, k = n / Dv; cam.projectionMatrix.makePerspective((-Wc / 2 - ex) * k, (Wc / 2 - ex) * k, (Hc - eyy) * k, (0 - eyy) * k, n, 60000); cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
+  function project(ex, eyy) { const PD = VIEWOV ? VIEWOV.d : Dv; if (VIEWOV) { ex = VIEWOV.x; eyy = VIEWOV.y; } // off-axis frustum: the opening (z = 0) maps exactly onto the screen
+    cam.position.set(ex, eyy, PD); cam.lookAt(ex, eyy, 0); cam.updateMatrixWorld();
+    const n = 2, k = n / PD; cam.projectionMatrix.makePerspective((-Wc / 2 - ex) * k, (Wc / 2 - ex) * k, (Hc - eyy) * k, (0 - eyy) * k, n, 60000); cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
   }
   const api = {
     THREE, ren, cam, D: { id: 'window', kind: 'window', name: 'Frosty window', open: null, sDepth: 0, flames: [] }, G: { flames: [], snow: null }, wicks: [], mugTop: null,
@@ -695,7 +700,7 @@ async function startWindow2(host) {
     frame(t, fl, fade, inten, dt) {
       if (!built) return; dt = Math.min(0.1, dt || 0.016);
       project(DRIFT * (Math.sin(t * 0.019) * 0.5 + Math.sin(t * 0.0067) * 0.3), ey + DRIFT * Math.sin(t * 0.014 + 1) * 0.3);
-      built.layers.forEach((Ly, li) => { const arr = Ly.P, fall = [90, 110, 130][li], M = snowM;
+      built.layers.forEach((Ly, li) => { const arr = Ly.P, fall = [80, 90, 110, 130][li], M = snowM;
         for (let i = 0; i < Ly.sp.length; i++) { const hh = (Dv - arr[i * 3 + 2]) * (Wc / 2) / Dv * Hc / Wc; arr[i * 3 + 1] -= fall * Ly.sp[i] * dt; arr[i * 3] += Math.sin(t * 0.6 + i) * fall * 0.06 * dt; if (arr[i * 3 + 1] < ey - hh * 1.2) arr[i * 3 + 1] = ey + hh * 1.2;
           M.makeTranslation(arr[i * 3], arr[i * 3 + 1], arr[i * 3 + 2]); Ly.p.setMatrixAt(i, M); }
         Ly.p.instanceMatrix.needsUpdate = true; });
@@ -807,9 +812,9 @@ async function startFire2(host, style) {
       if (ok && (k === 'candles' || k === 'lantern')) (NO[k].wicks || []).forEach(w => wicks.push(new THREE.Vector3(m.position.x - sc.w / 2 + w[0] * sc.w, sc.h * (1 - w[1]) + 0.2, m.position.z + 0.3))); });
     api.wicks = wicks; cl.visible = wicks.length > 0; if (wicks[0]) { const c = wicks.reduce((a, w) => a.add(w), new THREE.Vector3()).multiplyScalar(1 / wicks.length); cl.position.set(c.x, c.y + 3, c.z - 1); }
   }
-  function project(ex, eyy) { // off-axis frustum: the opening (z = 0) maps exactly onto the screen
-    cam.position.set(ex, eyy, Dv); cam.lookAt(ex, eyy, 0); cam.updateMatrixWorld();
-    const n = 2, k = n / Dv; cam.projectionMatrix.makePerspective((-Wc / 2 - ex) * k, (Wc / 2 - ex) * k, (Hc - eyy) * k, (0 - eyy) * k, n, 5000); cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
+  function project(ex, eyy) { const PD = VIEWOV ? VIEWOV.d : Dv; if (VIEWOV) { ex = VIEWOV.x; eyy = VIEWOV.y; } // off-axis frustum: the opening (z = 0) maps exactly onto the screen
+    cam.position.set(ex, eyy, PD); cam.lookAt(ex, eyy, 0); cam.updateMatrixWorld();
+    const n = 2, k = n / PD; cam.projectionMatrix.makePerspective((-Wc / 2 - ex) * k, (Wc / 2 - ex) * k, (Hc - eyy) * k, (0 - eyy) * k, n, 5000); cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
   }
   const api = {
     THREE, ren, cam, D: { id: 'fire:' + style, kind: 'fire', style, name: ST.name, flames: [] }, G: {}, wicks: [],
@@ -954,7 +959,7 @@ async function startNiche2(host) {
     api.frameProfile = { W, lip: lw, kind, shelves, depth: Dp };
     api.layout = { H, shelf: levels[1] || null, levels, items: items.map(o => ({ name: o.n, y0: o.y, y1: o.y + o.h, x0: o.x - o.w / 2, x1: o.x + o.w / 2, open: !!O[o.n].wicks && o.n !== 'lantern' })) };
   }
-  function project(ex, eyy) { cam.position.set(ex, eyy, Dv); cam.lookAt(ex, eyy, 0); cam.updateMatrixWorld(); const n = 2, k = n / Dv;
+  function project(ex, eyy) { const PD = VIEWOV ? VIEWOV.d : Dv; if (VIEWOV) { ex = VIEWOV.x; eyy = VIEWOV.y; } cam.position.set(ex, eyy, PD); cam.lookAt(ex, eyy, 0); cam.updateMatrixWorld(); const n = 2, k = n / PD;
     cam.projectionMatrix.makePerspective((-Wc / 2 - ex) * k, (Wc / 2 - ex) * k, (Hc - eyy) * k, (0 - eyy) * k, n, 5000); cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert(); }
   const api = {
     THREE, ren, cam, D: { id: 'niche', kind: 'niche', name: 'Christmas shelf', open: null, sDepth: 0, flames: [] }, G: { flames: [], snow: null }, wicks: [], globe: null,
@@ -984,4 +989,4 @@ async function startNiche2(host) {
 }
 
 if (RENDER) renderPass(RENDER);
-else window.TH3D = { LOADP, start: (host, id) => id === 'niche' ? startNiche2(host) : id === 'window' ? startWindow2(host) : /^fire:/.test(id) ? startFire2(host, id.slice(5)) : start(host, id), modelFor, MODEL_IDS, MODELS, NICHE, WIN, FIRE2, FIRE_STYLES, fireStyleFor, setFrame, FRAME, setDrift, setDistance, viewCm };
+else window.TH3D = { LOADP, start: (host, id) => id === 'niche' ? startNiche2(host) : id === 'window' ? startWindow2(host) : /^fire:/.test(id) ? startFire2(host, id.slice(5)) : start(host, id), modelFor, MODEL_IDS, MODELS, NICHE, WIN, FIRE2, FIRE_STYLES, fireStyleFor, setFrame, FRAME, setDrift, setDistance, viewCm, setViewer };

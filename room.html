@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>True Hearth — room simulator</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+html,body{margin:0;height:100%;background:#000;overflow:hidden;font:14px/1.3 system-ui,sans-serif;color:#eee}
+#c{position:fixed;inset:0;width:100%;height:100%}
+#feed{position:fixed;left:0;top:0;width:1920px;height:1080px;border:0;transform:scale(.02);transform-origin:0 0;opacity:.01;pointer-events:none}
+#p{position:fixed;left:12px;top:12px;background:rgba(20,18,16,.82);padding:10px 12px;border-radius:10px;display:grid;grid-template-columns:auto auto;gap:6px 10px;align-items:center}
+#p select,#p button,#p input{font:inherit;background:#2b2824;color:#eee;border:1px solid #555;border-radius:6px;padding:3px 6px}
+#p .row{grid-column:1/3;display:flex;gap:6px;flex-wrap:wrap}
+#info{position:fixed;left:12px;bottom:12px;background:rgba(20,18,16,.7);padding:6px 10px;border-radius:8px}
+body.shot #p,body.shot #info{display:none}
+</style></head><body>
+<canvas id="c"></canvas>
+<iframe id="feed"></iframe>
+<div id="p">
+  <label>Scene</label><select id="scene"><option value="fireplace">Fireplace</option><option value="window">Frosty window</option><option value="shelf">Christmas shelf</option></select>
+  <label>TV size</label><select id="size"><option>27</option><option>43</option><option selected>55</option><option>65</option><option>75</option><option>85</option></select>
+  <label>Bezel</label><select id="bezel"><option value="black">Black 1 cm</option><option value="thin">Black 0.5 cm</option><option value="thick">Black 2 cm</option><option value="silver">Silver 1 cm</option><option value="white">White 1 cm</option></select>
+  <label>Mount</label><select id="mount"><option value="wall">Wall</option><option value="stand">Stand on sideboard</option></select>
+  <label>Panel</label><select id="panel"><option value="oled">OLED</option><option value="lcd">LCD</option></select>
+  <label>Room light</label><select id="lights"><option value="on">On</option><option value="dim" selected>Dim</option><option value="dark">Dark</option></select>
+  <label>Ideal portal</label><input type="checkbox" id="portal">
+  <div class="row"><button data-v="seat">Seat 3 m</button><button data-v="left30">30° left</button><button data-v="stand">Standing</button><button data-v="close">Close 1.5 m</button></div>
+  <div class="row" style="opacity:.7">Arrows: move · W/S: closer/further · Q/E: lower/higher</div>
+</div>
+<div id="info"></div>
+<script type="module" src="room.js"></script>
+</body></html>

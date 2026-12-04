@@ -821,7 +821,7 @@ function setSparks(t) {
 // ------------------------------------------------------------------ 3D mode: painted blockout + real lights, real fire video behind the opening
 // real firewood: the logs in each fire clip were measured (fraction of the video frame), and each fireplace gets a real log length
 // generated fire loops: per screen class, painted from our own real-size blockout and animated (first frame = last frame)
-var GENFIRE = [{ diag: 55, tol: 5, style: 'stone', file: 'video/fire_gen55.mp4', bright: 'TH_FIRE_GEN55', logLen: 40, logDiam: 7.5 }];
+var GENFIRE = []; var GENFIRE_NEXT = [{ diag: 55, tol: 5, style: 'stone', file: 'video/fire_gen55.mp4', bright: 'TH_FIRE_GEN55', logLen: 40, logDiam: 7.5 }];
 var FIREWOOD = { clips: { big: { logFrac: 0.72, diamFrac: 0.225, aspect: 1280 / 754 }, small: { logFrac: 0.45, diamFrac: 0.125, aspect: 1280 / 720 },
     // wide log beds for big fireboxes: 2 or 3 stacks of the same footage (mirrored, time-shifted), pre-composited into ONE video (one decoder on Tizen)
     wide2: { logFrac: 0.72 / 1.8, diamFrac: 0.225, aspect: 1920 / 628 }, wide3: { logFrac: 0.72 / 2.6, diamFrac: 0.225, aspect: 2560 / 580 } },
@@ -995,6 +995,16 @@ function drawFx3D(t, dt) {
 }
 
 // ------------------------------------------------------------------ main loop
+// room simulator feed: the finished picture (video + 3D + flames), composed each frame into one canvas the room page shows on its TV
+var FEED = /roomfeed=1/.test(QS) ? document.createElement('canvas') : null;
+function composeFeed() {
+  var W = window.innerWidth, H = window.innerHeight; if (FEED.width !== W) { FEED.width = W; FEED.height = H; } var x = FEED.getContext('2d');
+  x.fillStyle = '#000'; x.fillRect(0, 0, W, H);
+  if (VID.style.display !== 'none' && vidOk) try { x.globalAlpha = +(VID.style.opacity || 1); x.drawImage(VID, parseFloat(VID.style.left) || 0, parseFloat(VID.style.top) || 0, parseFloat(VID.style.width) || W, parseFloat(VID.style.height) || H); x.globalAlpha = 1; } catch (e) {}
+  if (M3 && M3.ren) x.drawImage(M3.ren.domElement, 0, 0, W, H);
+  x.drawImage(fxc, 0, 0, W, H);
+  if (window.__th) window.__th.feed = FEED;
+}
 var t0 = performance.now(), last = t0, perf = { acc: 0, n: 0, lowFor: 0, okFor: 0 }, fpsOn = /fps/.test(QS);
 if (fpsOn) $('fps').hidden = false;
 var fxSkip = 0, running = true;
@@ -1019,14 +1029,14 @@ function frame(now) {
     if (!vidOk && fireOk && FR.css) drawGLFire(t, inten);
     $('scene').style.opacity = (0.15 + 0.85 * fade).toFixed(3);
     drawFxNiche(t, dt);
-    perfTick(now, dt);
+    perfTick(now, dt); if (FEED) composeFeed();
     requestAnimationFrame(frame); return;
   }
   if (M3 && M3.D.kind) {
     M3.frame(t, flick, fade, 1, dt);
     $('scene').style.opacity = (0.15 + 0.85 * fade).toFixed(3);
     drawFxNiche(t, dt);
-    perfTick(now, dt);
+    perfTick(now, dt); if (FEED) composeFeed();
     requestAnimationFrame(frame); return;
   }
   if (M3) {
@@ -1035,7 +1045,7 @@ function frame(now) {
     if (!vidOk && fireOk) drawGLFire(t, inten);
     $('scene').style.opacity = (0.15 + 0.85 * fade).toFixed(3);
     if ((fxSkip ^= 1) || dt > 0.03) drawFx3D(t, dt * 2);
-    perfTick(now, dt);
+    perfTick(now, dt); if (FEED) composeFeed();
     requestAnimationFrame(frame); return;
   }
   if (fireOk && FR.css) drawGLFire(t, inten);
