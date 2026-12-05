@@ -1203,7 +1203,9 @@ var DECOS = [
   { k: 'dGarland', name: 'Garland', img: 'img/f2_garland.webp' }, { k: 'dStockings', name: 'Stockings', img: 'img/f2_stocking1.webp', note: 'On 50″ and larger' },
   { k: 'dCandles', name: 'Candles & lantern', img: 'img/niche_candles.webp' }, { k: 'dCones', name: 'Pine cones', img: 'img/f2_cones.webp' }
 ];
-function decoCount() { var n = 0; DECOS.forEach(function (d) { if (S[d.k]) n++; }); return n; }
+// with the generated fire the firebox is the film itself: only what hangs above it (garland, stockings) is on offer
+function decos() { return L.logs && /^gen/.test(L.logs.clip || '') ? DECOS.filter(function (d) { return d.k === 'dGarland' || d.k === 'dStockings'; }) : DECOS; }
+function decoCount() { var n = 0; decos().forEach(function (d) { if (S[d.k]) n++; }); return n; }
 function sleepLabel(v) { return v ? (v % 60 ? (v / 60).toFixed(1).replace('.0', '') + ' hours' : (v === 60 ? '1 hour' : v / 60 + ' hours')).replace('0.5 hours', '30 minutes') : 'Off'; }
 function trackName() { return TRACKS.length ? TRACKS[mi].title : ''; }
 
@@ -1211,7 +1213,7 @@ var ALL_TILES = [
   { id: 'scene', name: 'Scene', value: function () { return S.scene === 'shelf' ? 'Christmas shelf' : S.scene === 'window' ? 'Frosty window' : 'Fireplace'; } },
   { id: 'fire', name: 'Fire', fireOnly: true, value: function () { return PRESETS[S.preset].name; } },
   { id: 'style', name: 'Fireplace', fireOnly: true, value: function () { return M3 && M3.D.kind === 'fire' ? M3.D.name : ''; } },
-  { id: 'deco', name: 'Decorations', fireOnly: true, value: function () { var n = decoCount(); return n === DECOS.length ? 'All on' : n ? n + ' of ' + DECOS.length : 'Off'; } },
+  { id: 'deco', name: 'Decorations', fireOnly: true, value: function () { var n = decoCount(), N = decos().length; return n === N ? 'All on' : n ? n + ' of ' + N : 'Off'; } },
   { id: 'music', name: 'Music', value: function () { return S.music && TRACKS.length ? 'Playing' : 'Off'; } },
   { id: 'sleep', name: 'Sleep timer', value: function () { return S.sleep ? sleepLeft() : 'Off'; } },
   { id: 'size', name: 'TV size', value: function () { return diag() + '″'; } },
@@ -1238,7 +1240,7 @@ function SHEET(id) {
     { label: 'Cozy', sub: 'Steady, gentle flames', art: flameArt(0.75, 0.6), sel: function () { return S.preset === 'cozy'; }, act: function () { set('preset', 'cozy'); } },
     { label: 'Crackling', sub: 'Tall, lively flames', art: flameArt(1, 0.85), sel: function () { return S.preset === 'crackling'; }, act: function () { set('preset', 'crackling'); } },
     { label: 'Embers', sub: 'Low glow for late evenings', art: flameArt(0.35, 1), sel: function () { return S.preset === 'embers'; }, act: function () { set('preset', 'embers'); } }]] };
-  if (id === 'deco') return { title: 'Decorations', sub: 'Press OK to switch each one on or off', rows: [DECOS.map(function (d) {
+  if (id === 'deco') return { title: 'Decorations', sub: 'Press OK to switch each one on or off', rows: [decos().map(function (d) {
     return { label: d.name, sub: d.note || '', art: d.win ? windowArt() : '<img src="' + d.img + '" alt="">', toggle: true, sel: function () { return S[d.k]; }, act: function () { set(d.k, !S[d.k]); } }; })] };
   if (id === 'music') {
     if (!TRACKS.length) return { title: 'Music', sub: 'No music is included in this version', rows: [[{ label: 'OK', act: function () { ui.back(); } }]] };
