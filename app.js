@@ -22,11 +22,13 @@ if (/mode=fit/.test(QS)) S.mode = 'fit';
 if (/pan=(-?\d+)/.test(QS)) S.pan = +RegExp.$1;
 if (/preset=(\w+)/.test(QS)) S.preset = RegExp.$1;
 if (/scene=(\w+)/.test(QS)) S.scene = RegExp.$1;
+if (/[?&]nofilmed=1/.test(QS)) window.TH_NOFILMED = true;   // preview of the release configuration (one fireplace, generated fire only)
 if (/style=(\w+)/.test(QS)) S.style = RegExp.$1;
 if (/frame=(\w+)/.test(QS)) S.frame = RegExp.$1;
 if (/drift=0/.test(QS)) S.drift = false;
 if (/dist=(\w+)/.test(QS)) S.dist = RegExp.$1;
 if (/fire=(gen|film)/.test(QS)) S.fireSrc = RegExp.$1;
+if (window.TH_NOFILMED) S.fireSrc = 'gen';
 if (/deco=0/.test(QS)) { S.dGarland = S.dStockings = S.dCandles = S.dCones = false; }
 if (!S.welcomed) S.mode = 'fit'; // the welcome card sits over the whole cozy room
 var RENDER = /render=1/.test(QS); // layout render used as the structure reference for the painted hero image
@@ -883,6 +885,7 @@ function layoutFire() {
   if (st !== 'victorian') ['wide3', 'wide2', 'big'].some(function (c) { var C = FIREWOOD.clips[c]; if (Math.min(box.w, box.h * C.aspect) * C.logFrac >= FIREWOOD.ranges[c][0][0]) { ck = c; return true; } });
   // generated fire (the whole firebox filmed from the viewer's eye at true size) where one exists for this screen; else the filmed clip
   var gen = S.fireSrc !== 'film' && GENFIRE.filter(function (g) { return g.style === st && Math.abs(diag() - g.diag) <= g.tol; })[0];
+  if (!gen && window.TH_NOFILMED) gen = GENFIRE.slice().sort(function (a, b) { return Math.abs(diag() - a.diag) - Math.abs(diag() - b.diag); })[0];   // store build without filmed clips: the nearest generated loop
   if (gen) { M3.setGenFire(true, gen.bed); setClip(gen.file); VSRC = window[gen.bright] || window.TH_FIRE || null; L.logs = { clip: 'gen' + gen.diag, logLen: gen.logLen, logDiam: gen.logDiam, opening: [+sc.w.toFixed(1), +sc.h.toFixed(1)] };
     placeVideo(true); L.k = M3.pxPerCm(-10); M3.setDeco(S); DECO = { bulbs: [], treeLights: [], flames: [], win: null, px: true, globe: null, mug: null }; M3.wicks.forEach(function (w) { DECO.flames.push({ p: w, ph: Math.random() * 10 }); }); V = { x: 0, y: 0, w: 0, h: 0 }; return; }
   if (M3.setGenFire) M3.setGenFire(false);
@@ -1214,7 +1217,7 @@ var ALL_TILES = [
   { id: 'size', name: 'TV size', value: function () { return diag() + '″'; } },
   { id: 'more', name: 'More', value: function () { return ''; } }
 ];
-function tiles() { return ALL_TILES.filter(function (t) { return !(t.fireOnly && calmScene()); }); }
+function tiles() { return ALL_TILES.filter(function (t) { return !(t.fireOnly && calmScene()) && !(t.id === 'style' && window.TH_NOFILMED); }); }   // one fireplace in the release: no single-choice style tile
 function sleepLeft() { var m = Math.max(1, Math.round((sleepAt - Date.now()) / 60000)); return m >= 60 ? Math.floor(m / 60) + ' h ' + (m % 60 ? m % 60 + ' min' : '') : m + ' min left'; }
 function set(k, v) { S[k] = v; save(); applySetting(k); }
 function applySetting(id) {
@@ -1261,14 +1264,14 @@ function SHEET(id) {
   }
   if (id === 'style') {
     var rec = recommended(), F = window.TH3D ? window.TH3D.FIRE2 : {};
-    return { title: 'Fireplace', sub: 'Your ' + diag() + '″ screen is the opening of a real fireplace. Pick what it is built from.', rows: [['brick', 'stone', 'victorian'].map(function (m) {
+    return { title: 'Fireplace', sub: 'Your ' + diag() + '″ screen is the opening of a real fireplace. Pick what it is built from.', rows: [(window.TH_NOFILMED ? ['stone'] : ['brick', 'stone', 'victorian']).map(function (m) {   /* store build without the filmed clips: only the generated-fire fireplace */
       var f = F[m] || {};
       return { label: f.name || m, sub: (m === rec ? 'Best for your TV · ' : '') + (f.sub || ''), art: '<img class="thumb" src="img/thumb_f2_' + m + '.jpg" alt="">', cls: 'style' + (m === rec ? ' rec' : ''), sel: function () { return fireStyle() === m; }, act: function () { set('style', m === rec ? 'auto' : m); } }; })] };
   }
   if (id === 'more') return { title: 'More', rows: [
     [['black', 'Black'], ['grey', 'Dark grey'], ['silver', 'Silver'], ['white', 'White']].map(function (f) { return { label: f[1], sub: 'TV frame colour', cls: 'chip', sel: function () { return (S.frame || 'black') === f[0]; }, act: function () { set('frame', f[0]); } }; }),
     [['auto', 'Auto'], ['close', '1.5 m'], ['sofa', '3 m'], ['far', '4 m']].map(function (f) { return { label: f[1], sub: 'How far do you sit?', cls: 'chip', sel: function () { return (S.dist || 'auto') === f[0]; }, act: function () { set('dist', f[0]); } }; }),
-    [['gen', 'Generated'], ['film', 'Filmed']].map(function (f) { return { label: f[1], sub: 'Fire footage (test)', cls: 'chip', sel: function () { return (S.fireSrc || 'gen') === f[0]; }, act: function () { set('fireSrc', f[0]); } }; }),
+    (window.TH_NOFILMED ? [] : [['gen', 'Generated'], ['film', 'Filmed']]).map(function (f) { return { label: f[1], sub: 'Fire footage (test)', cls: 'chip', sel: function () { return (S.fireSrc || 'gen') === f[0]; }, act: function () { set('fireSrc', f[0]); } }; }),
     [true, false].map(function (v) { return { label: v ? 'On' : 'Off', sub: 'Gentle movement', cls: 'chip', sel: function () { return S.drift !== false === v; }, act: function () { set('drift', v); } }; }),
     [0.7, 1.0, 1.25].map(function (v, i) { return { label: ['Soft', 'Normal', 'Bright'][i], sub: 'Brightness', cls: 'chip', sel: function () { return Math.abs(S.bright - v) < 0.05; }, act: function () { set('bright', v); } }; }),
     [0, 0.35, 0.7, 1].map(function (v, i) { return { label: ['Off', 'Quiet', 'Normal', 'Loud'][i], sub: 'Fire sound', cls: 'chip', sel: function () { return Math.abs(S.crackle - v) < 0.05; }, act: function () { set('crackle', v); } }; }),
@@ -1280,7 +1283,7 @@ var ui = {
   show: function () { if (this.level === 'hidden') { this.level = 'dock'; this.render(); $('toast').classList.remove('on'); } this.poke(); },
   hide: function () { this.level = 'hidden'; this.sheet = null; this.render(); },
   poke: function () { var self = this; clearTimeout(this.timer); this.timer = setTimeout(function () { if (!ovKind) self.hide(); }, 9000); },
-  open: function () { var t = tiles()[this.tile]; this.sheet = SHEET(t.id); this.level = 'sheet'; this.r = this.sheet.rows.length > 1 && t.id === 'size' ? 1 : 0; this.c = 0;
+  open: function () { var t = tiles()[this.tile]; this.sheet = SHEET(t.id); this.sheet.rows = this.sheet.rows.filter(function (r) { return r && r.length; });   /* no empty rows (options a build leaves out) */ this.level = 'sheet'; this.r = this.sheet.rows.length > 1 && t.id === 'size' ? 1 : 0; this.c = 0;
     var row = this.sheet.rows[this.r]; for (var i = 0; i < row.length; i++) if (row[i].sel && row[i].sel()) { this.c = i; break; } this.render(); },
   back: function () { if (this.level === 'sheet') { this.level = 'dock'; this.sheet = null; this.render(); } else this.hide(); },
   render: function () {
@@ -1365,11 +1368,11 @@ function showWebStart() {
 function buildLabel() { var b = window.TH_BUILD || ''; return b ? 'Build ' + b + ' · ' + b.slice(0, 4) + '-' + b.slice(4, 6) + '-' + b.slice(6, 8) + ' ' + b.slice(8, 10) + ':' + b.slice(10, 12) : 'Build: local'; }
 function finishWelcome() { S.welcomed = true; S.pan = 0; save(); closeOverlay(); rebuild(); setTimeout(function () { toast('Press OK any time for fire, music and decorations', 4500); }, 700); }
 function showCredits() {
-  var h = '<div class="credits"><h2>True Hearth</h2><p>Christmas scenes drawn at their true size on your TV. The fire is real filmed footage; the crackle is generated live.</p>' +
+  var h = '<div class="credits"><h2>True Hearth</h2><p>Christmas scenes drawn at their true size on your TV. The fire is a generated film of a real-size wood fire; the crackle and the candle light are generated live.</p>' +
     '<p class="hint">Remote: OK opens the menu · BACK to leave.</p>';
   if (TRACKS.length) { h += '<h3>Music</h3>'; TRACKS.forEach(function (t) { h += '<div class="trk"><b>“' + t.title + '”</b> — Kevin MacLeod (incompetech.com)<br>Licensed under Creative Commons: By Attribution 4.0</div>'; });
     h += '<p class="hint">creativecommons.org/licenses/by/4.0/ · re-encoded for TV playback</p>'; }
-  h += '<h3>Fire footage</h3><div class="trk"><b>“A fire is burning in a fireplace with a black background”</b> — IslandHopper X, Pexels<br>pexels.com/video/26583810 · Pexels License</div><div class="trk"><b>“A Burning Firewood on Black Background”</b> — Monsieur Sylvain, Pexels<br>pexels.com/video/5659687 · Pexels License</div>';
+  if (!window.TH_NOFILMED) h += '<h3>Filmed fire (Brick and Victorian fireplaces)</h3><div class="trk"><b>“A fire is burning in a fireplace with a black background”</b> — IslandHopper X, Pexels<br>pexels.com/video/26583810 · Pexels License</div><div class="trk"><b>“A Burning Firewood on Black Background”</b> — Monsieur Sylvain, Pexels<br>pexels.com/video/5659687 · Pexels License</div>';
   h += '<p class="hint build">' + buildLabel() + '</p></div>';
   overlay('credits', { title: '', rows: [[{ label: 'Close', cls: 'btn', act: function () { closeOverlay(); } }]] }, h);
 }
@@ -1456,7 +1459,10 @@ window.addEventListener('resize', function () { uiScale(); rebuild(); });
 uiScale();
 // fire footage per fireplace: small fire for the small fireplaces
 function applyLook() { var T = window.TH3D; if (T && T.setFrame) { T.setFrame(S.frame || 'black'); T.setDrift(S.drift !== false); if (T.setDistance) T.setDistance(S.dist || 'auto'); } }
-function vq(u) { return window.TH_BUILD ? u + (u.indexOf('?') < 0 ? '?' : '&') + 'v=' + window.TH_BUILD : u; } // build id on every asset URL: a new build never mixes with cached old files
+// store build: the fire clips are HEVC (*.hevc.mp4, half the size); a TV that cannot play HEVC keeps the H.264 name
+var HEVC = !!window.TH_HEVC && (function () { try { var v = document.createElement('video'); return !!(v.canPlayType('video/mp4; codecs="hvc1"') || v.canPlayType('video/mp4; codecs="hev1"')); } catch (e) { return false; } })();
+function vsrc(u) { return HEVC && /\.mp4$/.test(u) ? u.replace(/\.mp4$/, '.hevc.mp4') : u; }
+function vq(u) { u = vsrc(u); return window.TH_BUILD ? u + (u.indexOf('?') < 0 ? '?' : '&') + 'v=' + window.TH_BUILD : u; } // build id on every asset URL: a new build never mixes with cached old files
 function setClip(id) {
   id = String(id).replace(/^fire:/, '');
   var FILE = { small: 'video/fire_small.mp4', big: 'video/fire.mp4', wide2: 'video/fire_wide2.mp4', wide3: 'video/fire_wide3.mp4' };
@@ -1465,7 +1471,7 @@ function setClip(id) {
   if (CLIP === src) return; CLIP = src; VID.src = vq(src); var pp = VID.play(); if (pp && pp.catch) pp.catch(function () {});
 }
 function sceneId() { return S.scene === 'shelf' ? 'niche' : S.scene === 'window' ? 'window' : 'fire:' + fireStyle(); }
-function fireStyle() { var T = window.TH3D; if (!T || !T.FIRE_STYLES) return 'brick'; return T.FIRE_STYLES.indexOf(S.style) >= 0 ? S.style : T.fireStyleFor(diag()); }
+function fireStyle() { if (window.TH_NOFILMED) return 'stone'; var T = window.TH3D; if (!T || !T.FIRE_STYLES) return 'brick'; return T.FIRE_STYLES.indexOf(S.style) >= 0 ? S.style : T.fireStyleFor(diag()); }
 function calmScene() { return S.scene === 'shelf' || S.scene === 'window'; }
 function modelId() { return S.style && S.style !== 'auto' ? S.style : (window.TH3D ? window.TH3D.modelFor(diag()) : 'stone'); }
 function recommended() { return window.TH3D ? window.TH3D.fireStyleFor(diag()) : 'brick'; }
