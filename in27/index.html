@@ -4,7 +4,7 @@
 img{width:100%;display:block;border:1px solid #333;margin:8px 0}figure{margin:0 0 18px}figcaption{color:#999;font-size:13px}table{border-collapse:collapse;margin:8px 0}td,th{border:1px solid #333;padding:4px 10px;text-align:left}th{background:#1c1c1c}
 pre{background:#1a1a1a;border:1px solid #333;padding:12px;white-space:pre-wrap}code{color:#ffcf8a}.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.warn{color:#ffb15c}a{color:#8cc8ff}</style></head><body>
 <h1>Камин 27″: настоящая 3D-топка в Blender — вход для генерации</h1>
-<p class="warn">Ничего не сгенерировано, $0 потрачено. Жду твоего «да». Новое: <a href="#fire-screen">кованый экран: B2 классика и B3 остролист, высоты 40% и 30%</a>.</p>
+<p class="warn">Ничего не сгенерировано, $0 потрачено. Жду твоего «да». Новое: <a href="#fire-screen">кованый экран: B2 классика и B3 остролист, высоты 40% и 30%</a>; <a href="#live-light">живой свет по источникам</a>.</p>
 <p>Топку собирает скрипт bpy, Blender 5.2, рендер Cycles на GPU Metal. Один 4K-кадр считается около 3 минут.</p>
 <ul>
 <li><b>Коробка:</b> 59,8 × 33,6 × 30 см, задняя стенка 40,6 см.</li>
@@ -125,6 +125,31 @@ pre{background:#1a1a1a;border:1px solid #333;padding:12px;white-space:pre-wrap}c
 <div class="grid" style="grid-template-columns:1fr 1fr 1fr 1fr">
 <figure><img src="mock_scrA_55.jpg"><figcaption>A — низкий фендер 9 см</figcaption></figure>
 <figure><img src="mock_scrC_55.jpg"><figcaption>C — боковые панели</figcaption></figure></div>
+
+<h2 id="live-light">5¾. Живой свет: стены качаются от отдельных языков пламени</h2>
+<p>Огонь в той же Blender-сцене разбит на 4 источника: ложе углей и левый, центральный и правый языки. Каждый — своя Light Group Cycles. Все они пишутся слоями в тот же multilayer EXR, что и картинка. Сумма четырёх слоёв равна полному свету: медианное отношение 1,000.</p>
+<p>Из EXR после выхода из Blender получаются 4 карты 960×540. Каждая карта показывает долю света этого источника в каждой точке стены, и в любой точке доли в сумме дают 1. Тени поленьев уже внутри карт: поленья в сцене невидимы для камеры, но отбрасывают тени.</p>
+<div class="grid" style="grid-template-columns:1fr 1fr 1fr 1fr">
+<figure><img src="lm/lm_embers.png"><figcaption>Угли</figcaption></figure><figure><img src="lm/lm_flameL.png"><figcaption>Левый язык</figcaption></figure>
+<figure><img src="lm/lm_flameC.png"><figcaption>Центр</figcaption></figure><figure><img src="lm/lm_flameR.png"><figcaption>Правый язык</figcaption></figure></div>
+<p>Яркость каждого источника берётся из петли 55″ (ffmpeg, кадр за кадром, 25 к/с, 749 кадров). Это средняя яркость своей зоны огня: угли внизу по центру и три полосы пламени. Файл: <a href="lm/luma55.json">luma55.json</a>.</p>
+<p>Яркость стены в каждой точке = сумма по источникам: доля источника в этой точке × его текущая яркость. Поэтому, когда вспыхивает левый язык, светлеет левый откос, а тени поленьев смещаются. Вся топка целиком при этом не «дышит».</p>
+<p><b>Превью:</b> Blender-рендер стены, поверх него та же петля огня и экран B2-30. Всё в браузере, без кодирования видео.</p>
+<figure><canvas id="lmc" width="960" height="540" style="width:100%;max-width:960px;border:1px solid #333;display:block"></canvas>
+<video id="lmv" src="lm/fire55_27.mp4" muted loop playsinline autoplay style="display:none"></video>
+<figcaption>
+<label><input type="checkbox" id="lml" checked> Живой свет</label> &nbsp;
+<label><input type="checkbox" id="lms" checked> Экран B2-30 (подсветка краёв идёт за яркостью языков)</label> &nbsp;
+<label><input type="checkbox" id="lmm"> Показать только множитель (серое = 1)</label><br>
+Усиление <input type="range" id="lmg" min="0" max="6" step="0.5" value="3"> <span id="lmgv"></span> &nbsp; <code id="lmr"></code></figcaption></figure>
+<p class="warn"><b>Честно:</b></p>
+<ul>
+<li><b>Сырые колебания яркости зон петли маленькие:</b> ±7%, это стандартное отклонение около 2%. Без усиления живой свет почти не виден. Поэтому есть «усиление», по умолчанию ×3, это около ±20%. Выбирать надо на мониторе.</li>
+<li><b>Зоны связаны друг с другом</b> умеренно, корреляция 0,5–0,7. Языки качаются не синхронно, но и не совсем независимо.</li>
+<li><b>Яркость петли — грубая замена настоящей мощности пламени.</b> Для финала трек лучше брать из новой 4K-петли огня, когда она будет.</li>
+<li><b>В приложении это ляжет затемняющим и подсвечивающим слоем 1080 поверх 4K-видео.</b> Сначала надо проверить fps на мониторе.</li>
+</ul>
+<script src="lm/preview.js"></script>
 
 <h2>6. Промпт, модель, цена</h2>
 <table><tr><th>Модель</th><td>gpt-image-2.5-flare, режим edit, референс — выбранный Blender-рендер</td></tr>
