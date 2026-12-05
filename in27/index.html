@@ -191,11 +191,62 @@ pre{background:#1a1a1a;border:1px solid #333;padding:12px;white-space:pre-wrap}c
 <figure><img src="paint_try1_crop.png" style="width:auto;max-width:100%"><figcaption>Попытка 1</figcaption></figure>
 <figure><img src="paint_try2_crop.png" style="width:auto;max-width:100%"><figcaption>Попытка 2</figcaption></figure></div>
 
+<h3>Выбрана попытка 1, без варпа. Риск сдвига — по факту</h3>
+<p>Подгонка гомографией по каждой плоскости (зад, бока, под, свод — каждая отдельно, угол не дальше 2%): медиана сдвига 6,2 px, максимум 19,4 px (было 9,2 / 28,4). Зад и правый бок встали, левый бок, под и свод — нет. Не применял: картина остаётся как сгенерирована.</p>
+<p>Что это значит для живого света: карты света из Blender очень гладкие, швов в них почти нет. Ниже 3 места с самым большим сдвигом, 1:1 из 4K. Столбцы: рендер | картина | картина × свет в кадре пика левого языка (309) | пика правого (238) | разница света между ними. Разница плавная (0–0,22), швов и кирпичей в ней не видно — сдвиг на свете не проявляется.</p>
+<figure><img src="risk0.jpg"><figcaption>Сдвиг 34,7 px, низ левого бока (880, 1520)</figcaption></figure>
+<figure><img src="risk1.jpg"><figcaption>Сдвиг 29,8 px, левый бок (400, 1165)</figcaption></figure>
+<figure><img src="risk2.jpg"><figcaption>Сдвиг 28,5 px, правый бок (2800, 1165)</figcaption></figure>
+
+<h2 id="logs">5⅞+. Новая петля: чёткие дрова из 4K-картины, мягкий огонь из видео</h2>
+<p><b>Почему:</b> на мониторе дрова в петле мыльные. Это 55″ петля 1080p, из неё вырезан кусок и увеличен в 4 раза. Детализация дров 2,85 против 5,8 у картины. Стены в петле чёткие: 4,02 против 4,05 у исходника.</p>
+<p><b>Схема:</b> всё неподвижное (стены, решётка, дрова) берём из 4K-картины. Из видео берём только то, что ярче картины: языки пламени, пульсацию углей, искры. Смешивание — «светлее» (lighten). Дрова и решётка остаются чёткими, мягким выходит только огонь.</p>
+<h3>Вход: дрова в той же сцене Blender (бесплатно)</h3>
+<ul>
+<li>Четыре полена 38–42 см, толщиной 8–12 см. Два снизу, одно поперёк сверху, одно колотое прислонено сзади. Настоящая геометрия с displacement. Кора обуглена «крокодиловой» клеткой, трещины снизу тлеют. Торцы светлые, с кольцами.</li>
+<li>Низкая кованая решётка: верх на высоте 4,5 см, у фронта два низких андирона. Под решёткой угли и зола.</li>
+<li>Свет — те же излучатели огня (группы света embers/flameL/C/R). Рендер 4K, 128 сэмплов, 3 мин, один многослойный EXR (beauty, Depth, Object Index, Cryptomatte, группы света).</li>
+<li>Проверка размера: передние дрова по кадру x 597–3245 px. На их глубине это ≈ 44 см с учётом изгиба и поворота — истинный размер.</li>
+<li>Вход для картины = дрова, решётка и угли из рендера (по ID-маске), наложенные на стены попытки 1. Так стены новой картины привязаны к уже выбранным.</li>
+</ul>
+<div class="grid" style="grid-template-columns:1fr 1fr">
+<figure><img src="logs_render_1920.jpg"><figcaption>Рендер Blender 4K (уменьшен), без экрана</figcaption></figure>
+<figure><img src="logs_input_1920.jpg"><figcaption>Вход для картины: дрова из рендера поверх стен попытки 1</figcaption></figure>
+<figure><img src="logs_screen_1280.jpg"><figcaption>С экраном B2 30% (черновой рендер 1280): над линией экрана видна почти вся кладка дров</figcaption></figure>
+<figure><img src="logs_id_960.png"><figcaption>ID-маски: дрова (коричневый), решётка (бирюзовый), угли (розовый)</figcaption></figure></div>
+<figure><img src="logs_input_crop.jpg" style="width:auto;max-width:100%"><figcaption>Вход, кроп 1:1 из 4K</figcaption></figure>
+
+<h3>Шаг 1: 4K-картина с дровами (нужен ваш «да»)</h3>
+<table><tr><th>Модель</th><td>gpt-image-2.5-flare, edit, референс = вход выше</td></tr>
+<tr><th>Размер</th><td>max, 3840×2160</td></tr>
+<tr><th>Цена</th><td>≈ $0,50 за попытку, не больше 2 попыток = ≤ $1,00</td></tr>
+<tr><th>Проверка</th><td>стены против попытки 1 и ID-масок; дрова на месте и в размер 38–42 см; видна вся кладка; детализация дров ≥ 5 (у петли сейчас 2,85)</td></tr></table>
+<pre>Ultra-realistic night photograph of exactly this fireplace firebox, seen straight on, with a freshly lit log fire. Keep everything exactly where it is, pixel for pixel: every firebrick and joint of the walls, the hearth and the roof, the black steel frame, the four logs, the low iron grate and andirons, the camera, perspective and framing. Do not move, add, remove, resize or crop anything; the logs keep their exact outlines, size and position. Make the materials real: split hardwood logs 40 cm long and 8-12 cm thick, the bark deeply charred into a black checkered alligator pattern with fine cracks, a few cracks on the undersides glowing dull orange; pale end grain with growth rings on the cut ends; matte forged black iron grate; under the grate a bed of small glowing embers and grey-white ash. The fire is just starting: only a few small low flames, at most a hand high, licking along the undersides of the logs; no big flames, no smoke, no sparks. Old used firebrick with grey recessed mortar, soot towards the top, lit warmly from the embers and small flames. Tack-sharp, fine texture, low noise, no blur, no depth of field, no haze, no glow bloom. No CGI look, no illustration, no text, no decorations, no fire screen, no people.</pre>
+
+<h3>Шаг 2: видео (только после того, как вы увидите картину)</h3>
+<p>Первый и последний кадр = та же картина (петля без шва). Кадр — ровно по проёму, поэтому 1080p-видео увеличивается в 2 раза, а не в 4. Цены — только запрос цены в OpenArt, ничего не генерировал. Курс ≈ $0,0085 за кредит, со скидкой 10%. Баланс OpenArt 1308 кредитов ≈ $11.</p>
+<table><tr><th>Модель</th><th>Выход</th><th>Длина</th><th>Кредиты (со скидкой)</th><th>≈ $</th></tr>
+<tr><td>MAGI-2</td><td>1080p (×2 до 4K)</td><td>10 с</td><td>540</td><td>4,6</td></tr>
+<tr><td>Veo 3.1 fast</td><td>4K нативно</td><td>8 с</td><td>720</td><td>6,1</td></tr>
+<tr><td>Gemini Omni 1.2 Flash</td><td>4K нативно</td><td>10 с</td><td>954</td><td>8,1</td></tr>
+<tr><td>Kling 3.0</td><td>4K нативно</td><td>10 с</td><td>1080</td><td>9,2</td></tr></table>
+<p>4K нативно убирает увеличение совсем. Но огонь всё равно берём «светлее картины», так что резкость огня важна меньше, чем резкость дров. Моя рекомендация — MAGI-2 1080p ($4,6) или Veo 3.1 fast 4K ($6,1).</p>
+<pre>Locked-off static camera, no camera movement, no zoom. A real log fire burning steadily in this fireplace: tall lively orange-yellow flames rise from between and behind the logs, dancing and flickering naturally, embers under the grate pulsing, an occasional small spark. The logs, the grate, the bricks and the frame do not move, do not burn down, do not change shape or position; the lighting on the walls flickers gently with the flames. The last frame matches the first frame for a seamless loop. No smoke filling the frame, no people, no text, no sound.</pre>
+<h3>Что может сломаться и как поймаю</h3>
+<ul>
+<li><b>Дрова в видео прогорают, сдвигаются или меняют форму.</b> При «светлее» сдвинутое светлое полено проступит призраком. Проверка: в каждом кадре разница видео и картины внутри ID-маски дров, без пламени (тёплые пиксели ярче порога не считаем). Если медиана растёт к середине петли — брак.</li>
+<li><b>Видео темнее или светлее картины целиком</b> (другая экспозиция): «светлее» тогда тянет весь кадр. Решение — выровнять уровни видео по картине на неподвижных стенах до смешивания.</li>
+<li><b>Пламя перед дровами</b> при «светлее» видно правильно. Тёмный дым перед дровами потеряется — это допустимо.</li>
+<li><b>Шов петли</b>: первый и последний кадр — одна картина, проверяю разницу кадров 0 и N.</li>
+</ul>
+<table><tr><th>Итого</th><td>картина ≤ $1,00 + видео $4,6–6,1 = ≤ $7,1</td></tr>
+<tr><th>Бюджет</th><td>потрачено ≈ $53,3 из $70, остаётся ≈ $16,7; после обоих шагов останется ≥ $9,6</td></tr></table>
+
 <h2>6. Промпт, модель, цена</h2>
 <table><tr><th>Модель</th><td>gpt-image-2.5-flare, режим edit, референс — выбранный Blender-рендер</td></tr>
 <tr><th>Качество / размер</th><td>max / 3840×2160</td></tr>
 <tr><th>Цена</th><td>≈ $0,50 за попытку, до 4 попыток, ≤ $2</td></tr>
-<tr><th>Бюджет</th><td>потрачено ≈ $52,3 из $70; за эту страницу $0</td></tr></table>
+<tr><th>Бюджет</th><td>потрачено ≈ $53,3 из $70 (попытки 1–2 = $1,00); попытки 3–4 не тратил</td></tr></table>
 <pre>Ultra-realistic night photograph of exactly this EMPTY fireplace firebox, seen straight on.
 Keep everything exactly where it is, pixel for pixel: every firebrick, every joint, the chipped corners and cracks,
 the back wall, both side walls, the hearth and the roof, the black steel frame, the camera, perspective and framing.
