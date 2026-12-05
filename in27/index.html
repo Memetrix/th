@@ -216,12 +216,26 @@ pre{background:#1a1a1a;border:1px solid #333;padding:12px;white-space:pre-wrap}c
 <figure><img src="logs_id_960.png"><figcaption>ID-маски: дрова (коричневый), решётка (бирюзовый), угли (розовый)</figcaption></figure></div>
 <figure><img src="logs_input_crop.jpg" style="width:auto;max-width:100%"><figcaption>Вход, кроп 1:1 из 4K</figcaption></figure>
 
-<h3>Шаг 1: 4K-картина с дровами (нужен ваш «да»)</h3>
+<h3>Шаг 1: 4K-картина с дровами — сделано (попытка 1 из 2, $0,50)</h3>
 <table><tr><th>Модель</th><td>gpt-image-2.5-flare, edit, референс = вход выше</td></tr>
 <tr><th>Размер</th><td>max, 3840×2160</td></tr>
 <tr><th>Цена</th><td>≈ $0,50 за попытку, не больше 2 попыток = ≤ $1,00</td></tr>
 <tr><th>Проверка</th><td>стены против попытки 1 и ID-масок; дрова на месте и в размер 38–42 см; видна вся кладка; детализация дров ≥ 5 (у петли сейчас 2,85)</td></tr></table>
 <pre>Ultra-realistic night photograph of exactly this fireplace firebox, seen straight on, with a freshly lit log fire. Keep everything exactly where it is, pixel for pixel: every firebrick and joint of the walls, the hearth and the roof, the black steel frame, the four logs, the low iron grate and andirons, the camera, perspective and framing. Do not move, add, remove, resize or crop anything; the logs keep their exact outlines, size and position. Make the materials real: split hardwood logs 40 cm long and 8-12 cm thick, the bark deeply charred into a black checkered alligator pattern with fine cracks, a few cracks on the undersides glowing dull orange; pale end grain with growth rings on the cut ends; matte forged black iron grate; under the grate a bed of small glowing embers and grey-white ash. The fire is just starting: only a few small low flames, at most a hand high, licking along the undersides of the logs; no big flames, no smoke, no sparks. Old used firebrick with grey recessed mortar, soot towards the top, lit warmly from the embers and small flames. Tack-sharp, fine texture, low noise, no blur, no depth of field, no haze, no glow bloom. No CGI look, no illustration, no text, no decorations, no fire screen, no people.</pre>
+
+<p>Вход переделан перед генерацией: колотые поленья (полукруг и клин) с плоской гранью и древесиной, верхнее лежит по диагонали, между нижними зазор, сзади прислонён маленький кусок. Обугливание только снизу, сверху целая кора, торцы светлые. Кладка занимает 71% ширины кадра, чуть смещена от центра.</p>
+<figure><img src="logs_still_1920.jpg"><figcaption>Картина 3840×2160 (уменьшена). <a href="logs_still_4k.jpg">Полный 4K</a></figcaption></figure>
+<table><tr><th>Проверка</th><th>Результат</th></tr>
+<tr><td>Стены против попытки 1 (сдвиг по 10 кускам, вне дров)</td><td>медиана 1,9 px, максимум 4,3 px — стены те же</td></tr>
+<tr><td>Контуры дров (рендер) совпадают с краями на картине в пределах 8 px</td><td>94%</td></tr>
+<tr><td>Размер</td><td>дрова как в рендере: 38–42 см, 8–12 см толщиной, кладка по кадру x 566–3291 px</td></tr>
+<tr><td>Детализация дров (HF при 1920)</td><td>7,32 — у старой петли 3,03, у рендера 3,66</td></tr>
+<tr><td>Пламя</td><td>только маленькие начальные язычки под поленьями, как просили</td></tr></table>
+<p>Кропы 1:1 из 4K: старая петля | вход | новая картина.</p>
+<figure><img src="logs_crop0.jpg"><figcaption>Середина кладки</figcaption></figure>
+<figure><img src="logs_crop1.jpg"><figcaption>Низ слева: переднее полено, решётка</figcaption></figure>
+<figure><img src="logs_crop2.jpg"><figcaption>Правый край: торец, андирон</figcaption></figure>
+<p>Вторую попытку не тратил.</p>
 
 <h3>Шаг 2: видео (только после того, как вы увидите картину)</h3>
 <p>Первый и последний кадр = та же картина (петля без шва). Кадр — ровно по проёму, поэтому 1080p-видео увеличивается в 2 раза, а не в 4. Цены — только запрос цены в OpenArt, ничего не генерировал. Курс ≈ $0,0085 за кредит, со скидкой 10%. Баланс OpenArt 1308 кредитов ≈ $11.</p>
@@ -239,8 +253,8 @@ pre{background:#1a1a1a;border:1px solid #333;padding:12px;white-space:pre-wrap}c
 <li><b>Пламя перед дровами</b> при «светлее» видно правильно. Тёмный дым перед дровами потеряется — это допустимо.</li>
 <li><b>Шов петли</b>: первый и последний кадр — одна картина, проверяю разницу кадров 0 и N.</li>
 </ul>
-<table><tr><th>Итого</th><td>картина ≤ $1,00 + видео $4,6–6,1 = ≤ $7,1</td></tr>
-<tr><th>Бюджет</th><td>потрачено ≈ $53,3 из $70, остаётся ≈ $16,7; после обоих шагов останется ≥ $9,6</td></tr></table>
+<table><tr><th>Итого</th><td>картина $0,50 (сделано) + видео $4,6–6,1</td></tr>
+<tr><th>Бюджет</th><td>потрачено ≈ $53,8 из $70, остаётся ≈ $16,2; после видео останется ≥ $10,1</td></tr></table>
 
 <h2>6. Промпт, модель, цена</h2>
 <table><tr><th>Модель</th><td>gpt-image-2.5-flare, режим edit, референс — выбранный Blender-рендер</td></tr>
