@@ -164,6 +164,33 @@ pre{background:#1a1a1a;border:1px solid #333;padding:12px;white-space:pre-wrap}c
 </ul>
 <script src="lm/preview.js"></script>
 
+<h2 id="paint">5⅞. Картина стен: плитка, глаз 43%. Попытки 1–2 из 4, $1,00</h2>
+<p>Вход для модели: пустая плиточная топка из Blender, 3840×2160. Свет новый: языки дают 72%, угли 28%. Экспозиция возвращена к прежней яркости. Модель: gpt-image-2.5-flare, режим edit, max, 3840×2160. Промпт — из раздела 6.</p>
+<div class="grid" style="grid-template-columns:1fr 1fr 1fr">
+<figure><img src="paint_in_1920.jpg"><figcaption>Вход (Blender)</figcaption></figure>
+<figure><img src="paint_try1_1920.jpg"><figcaption>Попытка 1</figcaption></figure>
+<figure><img src="paint_try2_1920.jpg"><figcaption>Попытка 2</figcaption></figure></div>
+<h3>Проверки п. 7</h3>
+<table><tr><th>Проверка</th><th>Порог</th><th>Попытка 1</th><th>Попытка 2</th></tr>
+<tr><td>Пустота (нет дров, огня, решёток)</td><td>да</td><td>да</td><td>да</td></tr>
+<tr><td>Сдвиг по 16 плиткам, 4K px (ECC)</td><td>медиана ≤ 4, макс ≤ 10</td><td class="warn">9,2 / 28,4</td><td class="warn">7,4 / 27,6</td></tr>
+<tr><td>Масштаб / поворот</td><td>≤ 0,5% / ≤ 0,1°</td><td>0,50% / 0,02°</td><td class="warn">0,75% / 0,02°</td></tr>
+<tr><td>IoU стен: задняя / левый / правый откос</td><td>≥ 0,95</td><td class="warn">0,94 / 0,94 / 0,93</td><td class="warn">0,83 / 0,84 / 0,83</td></tr>
+<tr><td>IoU под / свод (тонкие полоски)</td><td>≥ 0,95</td><td class="warn">0,72 / 0,68</td><td class="warn">0,22 / 0,76</td></tr>
+<tr><td>Швы в пределах 6 px</td><td>≥ 80%</td><td>96%</td><td>94%</td></tr>
+<tr><td>Резкость стен HF при 1920</td><td>≥ 2,5</td><td><b>4,9</b> (рендер 2,1)</td><td>4,3</td></tr>
+<tr><td><b>Итог</b></td><td></td><td class="warn">брак: сдвиг</td><td class="warn">брак: сдвиг, масштаб</td></tr></table>
+<p>Модель кладёт ряды плитки чуть иначе: местами ряд уезжает вверх или вниз на 10–28 px в 4K, это до десятой части ряда. На глаз картина та же, но пиксель в пиксель не совпадает.</p>
+<p>Я попробовал вернуть геометрию плавным варпом по оптическому потоку. Ряды и свод от этого изгибаются, так что этот путь отброшен.</p>
+<div class="grid" style="grid-template-columns:1fr 1fr">
+<figure><img src="paint_try1_blend.jpg"><figcaption>Попытка 1, наложение 50/50 на вход (низ, левая половина): двоение рядов — это и есть сдвиг</figcaption></figure>
+<figure><img src="paint_try2_blend.jpg"><figcaption>Попытка 2, то же</figcaption></figure></div>
+<h3>Кропы 1:1 из 4K</h3>
+<div class="grid" style="grid-template-columns:1fr 1fr 1fr">
+<figure><img src="paint_in_crop.png" style="width:auto;max-width:100%"><figcaption>Вход</figcaption></figure>
+<figure><img src="paint_try1_crop.png" style="width:auto;max-width:100%"><figcaption>Попытка 1</figcaption></figure>
+<figure><img src="paint_try2_crop.png" style="width:auto;max-width:100%"><figcaption>Попытка 2</figcaption></figure></div>
+
 <h2>6. Промпт, модель, цена</h2>
 <table><tr><th>Модель</th><td>gpt-image-2.5-flare, режим edit, референс — выбранный Blender-рендер</td></tr>
 <tr><th>Качество / размер</th><td>max / 3840×2160</td></tr>
