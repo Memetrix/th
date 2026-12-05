@@ -765,7 +765,7 @@ export const FIRE2 = {
   victorian: { name: 'Victorian', sub: 'Cast-iron insert, small fire', wall: 'castiron', tile: [46, 46], tint: 0xa8a29c, metal: true },
 };
 export const FIRE_STYLES = ['brick', 'stone', 'victorian'];
-export function fireStyleFor(diag) { return diag < 36 ? 'victorian' : diag < 50 ? 'brick' : 'stone'; }
+export function fireStyleFor(diag) { return 'stone'; }   // the fieldstone fireplace has the generated real-size fire on every screen class (27-85"), so it is the default; brick and victorian (filmed fire) stay selectable
 const F2W = { bird: { asp: 1.3351 } };
 const F2OBJ = { garland: { asp: 2.2756 }, stocking1: { asp: 0.46 }, stocking2: { asp: 0.4023 }, cones: { asp: 1.6678 } };
 async function startFire2(host, style) {
