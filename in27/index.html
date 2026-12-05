@@ -238,13 +238,14 @@ pre{background:#1a1a1a;border:1px solid #333;padding:12px;white-space:pre-wrap}c
 <p>Вторую попытку не тратил.</p>
 
 <h3>Шаг 2: видео (только после того, как вы увидите картину)</h3>
-<p>Первый и последний кадр = та же картина (петля без шва). Кадр — ровно по проёму, поэтому 1080p-видео увеличивается в 2 раза, а не в 4. Цены — только запрос цены в OpenArt, ничего не генерировал. Курс ≈ $0,0085 за кредит, со скидкой 10%. Баланс OpenArt 1308 кредитов ≈ $11.</p>
-<table><tr><th>Модель</th><th>Выход</th><th>Длина</th><th>Кредиты (со скидкой)</th><th>≈ $</th></tr>
-<tr><td>MAGI-2</td><td>1080p (×2 до 4K)</td><td>10 с</td><td>540</td><td>4,6</td></tr>
-<tr><td>Veo 3.1 fast</td><td>4K нативно</td><td>8 с</td><td>720</td><td>6,1</td></tr>
-<tr><td>Gemini Omni 1.2 Flash</td><td>4K нативно</td><td>10 с</td><td>954</td><td>8,1</td></tr>
-<tr><td>Kling 3.0</td><td>4K нативно</td><td>10 с</td><td>1080</td><td>9,2</td></tr></table>
-<p>4K нативно убирает увеличение совсем. Но огонь всё равно берём «светлее картины», так что резкость огня важна меньше, чем резкость дров. Моя рекомендация — MAGI-2 1080p ($4,6) или Veo 3.1 fast 4K ($6,1).</p>
+<p>Первый и последний кадр = та же картина (петля без шва). Кадр ровно по проёму, поэтому 1080p-видео увеличивается в 2 раза, а не в 4. Цены — только запрос цены в OpenArt, ничего не генерировал. Курс по тарифу Plus: $34 за 12 000 кредитов ≈ $0,00283 за кредит, со скидкой MCP 10%. <b>Исправление:</b> раньше я считал по $0,0085 за кредит — это было в 3 раза дороже реального. Баланс OpenArt 1308 кредитов ≈ $3,7.</p>
+<table><tr><th>Модель</th><th>Выход</th><th>Длина</th><th>Кредиты (со скидкой)</th><th>≈ $</th><th>Хватает баланса</th></tr>
+<tr><td>MAGI-2</td><td>1080p (×2 до 4K)</td><td>30 с (бывает 4–30 с)</td><td>1620</td><td>4,6</td><td>нет, нужно докупить ≈ 320 кредитов</td></tr>
+<tr><td>MAGI-2</td><td>1080p</td><td>10 с</td><td>540</td><td>1,5</td><td>да</td></tr>
+<tr><td>Veo 3.1 fast</td><td>4K нативно</td><td>8 с</td><td>720</td><td>2,0</td><td>да</td></tr>
+<tr><td>Gemini Omni 1.2 Flash</td><td>4K нативно</td><td>10 с</td><td>954</td><td>2,7</td><td>да</td></tr>
+<tr><td>Kling 3.0</td><td>4K нативно</td><td>10 с</td><td>1080</td><td>3,1</td><td>да</td></tr></table>
+<p>4K нативно убирает увеличение совсем. Но огонь всё равно берём «светлее картины», так что резкость огня важна меньше, чем резкость дров. Моя рекомендация — MAGI-2 1080p на 30 с ($4,6, как прошлые петли; нужно докупить кредиты) или Veo 3.1 fast 4K на 8 с ($2,0; короткая петля повторяется чаще).</p>
 <pre>Locked-off static camera, no camera movement, no zoom. A real log fire burning steadily in this fireplace: tall lively orange-yellow flames rise from between and behind the logs, dancing and flickering naturally, embers under the grate pulsing, an occasional small spark. The logs, the grate, the bricks and the frame do not move, do not burn down, do not change shape or position; the lighting on the walls flickers gently with the flames. The last frame matches the first frame for a seamless loop. No smoke filling the frame, no people, no text, no sound.</pre>
 <h3>Что может сломаться и как поймаю</h3>
 <ul>
@@ -253,8 +254,8 @@ pre{background:#1a1a1a;border:1px solid #333;padding:12px;white-space:pre-wrap}c
 <li><b>Пламя перед дровами</b> при «светлее» видно правильно. Тёмный дым перед дровами потеряется — это допустимо.</li>
 <li><b>Шов петли</b>: первый и последний кадр — одна картина, проверяю разницу кадров 0 и N.</li>
 </ul>
-<table><tr><th>Итого</th><td>картина $0,50 (сделано) + видео $4,6–6,1</td></tr>
-<tr><th>Бюджет</th><td>потрачено ≈ $53,8 из $70, остаётся ≈ $16,2; после видео останется ≥ $10,1</td></tr></table>
+<table><tr><th>Итого</th><td>картина $0,50 (сделано) + видео $2,0–4,6</td></tr>
+<tr><th>Бюджет</th><td>потрачено ≈ $53,8 из $70, остаётся ≈ $16,2; после видео останется ≥ $11,6</td></tr></table>
 
 <h2>6. Промпт, модель, цена</h2>
 <table><tr><th>Модель</th><td>gpt-image-2.5-flare, режим edit, референс — выбранный Blender-рендер</td></tr>
