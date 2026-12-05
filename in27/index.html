@@ -4,7 +4,7 @@
 img{width:100%;display:block;border:1px solid #333;margin:8px 0}figure{margin:0 0 18px}figcaption{color:#999;font-size:13px}table{border-collapse:collapse;margin:8px 0}td,th{border:1px solid #333;padding:4px 10px;text-align:left}th{background:#1c1c1c}
 pre{background:#1a1a1a;border:1px solid #333;padding:12px;white-space:pre-wrap}code{color:#ffcf8a}.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.warn{color:#ffb15c}a{color:#8cc8ff}</style></head><body>
 <h1>Камин 27″: настоящая 3D-топка в Blender — вход для генерации</h1>
-<p class="warn">Ничего не сгенерировано, $0 потрачено. Жду твоего «да». Новое: <a href="#fire-screen">кованый экран, 3 варианта</a>.</p>
+<p class="warn">Ничего не сгенерировано, $0 потрачено. Жду твоего «да». Новое: <a href="#fire-screen">кованый экран: B2 классика и B3 остролист, высоты 40% и 30%</a>.</p>
 <p>Топку собирает скрипт bpy, Blender 5.2, рендер Cycles на GPU Metal. Один 4K-кадр считается около 3 минут.</p>
 <ul>
 <li><b>Коробка:</b> 59,8 × 33,6 × 30 см, задняя стенка 40,6 см.</li>
@@ -67,47 +67,64 @@ pre{background:#1a1a1a;border:1px solid #333;padding:12px;white-space:pre-wrap}c
 <figure><img src="mock_bl27_e43_55.jpg"><figcaption>Ложок + петля 55″</figcaption></figure></div>
 <p>Огонь — это петля 1080p, увеличенная ×4, поэтому он останется мягче стены. Новая петля огня — отдельное «да».</p>
 
-<h2 id="fire-screen">5½. Fire screen: кованый экран перед огнём (3 варианта)</h2>
-<p>Это настоящая геометрия в той же сцене Blender, в сантиметрах.</p>
+<h2 id="fire-screen">5½. Fire screen: кованый экран перед огнём</h2>
+<p>Это настоящая геометрия в той же сцене Blender, в сантиметрах. Арочная рама касается чёрной рамки с трёх сторон: стоит на нижней полке и упирается в боковые. Светит только огонь позади, поэтому спереди экран почти силуэт, а по краям видна подсветка.</p>
+<p>Экран выглядит кованым, а не вырезанным лазером:</p>
 <ul>
-<li><b>Металл:</b> чёрное кованое железо, рамы 12 мм, завитки 9 мм. Это 77 и 58 px в 4K, 38 и 29 px в 1080, поэтому прутья остаются резкими и без муара.</li>
-<li><b>Где стоит:</b> в плоскости 2,8 см за лицом рамки, между стальными уголками. Низ стоит на нижней полке, бока упираются в боковые полки. Поэтому экран читается как продолжение рамки.</li>
-<li><b>Свет:</b> только от огня позади экрана. Спереди экран почти силуэт, по краям видна подсветка.</li>
+<li>прутья сужаются к концам завитков, кончики расплющены «пятачком»;</li>
+<li>на стыках хомуты-обжимки, на стыках с рамой заклёпки;</li>
+<li>толщина и линия прутьев слегка «гуляют»;</li>
+<li>на металле следы молотка.</li>
 </ul>
-<p>Фон — топка с плиткой, глаз 43%, рендер 3840×2160, 128 сэмплов. Ничего не сгенерировано, $0.</p>
-<div class="grid" style="grid-template-columns:1fr 1fr 1fr">
-<figure><a href="mock_scrB_55.jpg"><img src="mock_scrB_55.jpg"></a><figcaption><b>B — фигурная решётка</b>: 40% высоты проёма, арка, пять «сердец» из пар C-завитков, навершие. <b>Мой выбор.</b></figcaption></figure>
-<figure><a href="mock_scrA_55.jpg"><img src="mock_scrA_55.jpg"></a><figcaption><b>A — низкий фендер</b>: 9 см, две перекладины во всю ширину, бегущая лента S-завитков, шары на столбиках.</figcaption></figure>
-<figure><a href="mock_scrC_55.jpg"><img src="mock_scrC_55.jpg"></a><figcaption><b>C — боковые панели</b>: угловые кронштейны в левой и правой трети высотой 60%, S-образная внутренняя кромка, два завитка, центр открыт.</figcaption></figure>
+<p>Фон — плитка, глаз 43%, рендер 3840×2160, 128 сэмплов. Огонь — петля 55″ за экраном. Ничего не сгенерировано, $0.</p>
+<p><b>Как теперь собирается:</b> Blender сам пишет один multilayer OpenEXR на кадр. В нём картинка, глубина, ID объектов, Cryptomatte и проход «screen». PNG и маски получаются конвертацией этого EXR уже после выхода из Blender: OpenEXR и OpenColorIO с конфигом самого Blender. Проверка на прежнем варианте: маски совпали пиксель в пиксель, картинка отличается не больше чем на 1 уровень из 255.</p>
+<h3>B2 — классика: витые прутья, S-завитки, кольцо в центре</h3>
+<div class="grid">
+<figure><a href="mock_scrB2_30_55.jpg"><img src="mock_scrB2_30_55.jpg"></a><figcaption><b>B2, высота 30% — мой выбор.</b> Поленья открыты целиком, угли видны между прутьями.</figcaption></figure>
+<figure><a href="mock_scrB2_40_55.jpg"><img src="mock_scrB2_40_55.jpg"></a><figcaption>B2, высота 40%: экран закрывает нижнее полено.</figcaption></figure>
 </div>
-<p>Выше — примерка с петлёй 55″ за экраном. Ниже — чистые рендеры без огня.</p>
-<div class="grid" style="grid-template-columns:1fr 1fr 1fr">
-<figure><a href="bl27_e43_tile_scrB.png"><img src="bl27_scrB_1920.jpg"></a><figcaption>B, рендер (клик — 4K PNG)</figcaption></figure>
-<figure><a href="bl27_e43_tile_scrA.png"><img src="bl27_scrA_1920.jpg"></a><figcaption>A, рендер</figcaption></figure>
-<figure><a href="bl27_e43_tile_scrC.png"><img src="bl27_scrC_1920.jpg"></a><figcaption>C, рендер</figcaption></figure>
+<p>Квадратные стойки 12 мм скручены, один оборот на 7,5 см. В каждом пролёте S-завиток, направление завитков чередуется, слева и справа зеркально. Пар-«сердец» нет. В центре простое кольцо на хомутах.</p>
+<h3>B3 — зима: кованый остролист в центре, по бокам простые стойки</h3>
+<div class="grid">
+<figure><a href="mock_scrB3_30_55.jpg"><img src="mock_scrB3_30_55.jpg"></a><figcaption>B3, высота 30%</figcaption></figure>
+<figure><a href="mock_scrB3_40_55.jpg"><img src="mock_scrB3_40_55.jpg"></a><figcaption>B3, высота 40%</figcaption></figure>
 </div>
+<p>Сначала я сделал еловую ветку, но в силуэте она читалась как рыбий скелет. Заменил на остролист:</p>
+<ul>
+<li>два стебля от центральных стоек сходятся в узел;</li>
+<li>три листа с прожилкой-ребром и слегка изогнутые;</li>
+<li>три ягоды;</li>
+<li>по паре маленьких листьев на стеблях.</li>
+</ul>
+<p>По бокам круглые стойки с хомутом посередине. Без блёсток и красного: только железо.</p>
 <h3>Кропы 1:1 из 4K (с огнём)</h3>
-<div class="grid" style="grid-template-columns:1fr 1fr 1fr">
-<figure><img src="crop_scrB_mock.png" style="width:auto;max-width:100%"><figcaption>B: «сердца» и подсветка краёв прутьев</figcaption></figure>
-<figure><img src="crop_scrA_mock.png" style="width:auto;max-width:100%"><figcaption>A: левый столбик упирается в боковую и нижнюю полки рамки</figcaption></figure>
-<figure><img src="crop_scrC_mock.png" style="width:auto;max-width:100%"><figcaption>C: стык панели с боковой полкой</figcaption></figure>
+<div class="grid">
+<figure><img src="crop_scrB2_40_0.png" style="width:auto;max-width:100%"><figcaption>B2: кольцо, хомуты, витые стойки, подсветка краёв</figcaption></figure>
+<figure><img src="crop_scrB2_40_1.png" style="width:auto;max-width:100%"><figcaption>B2: левый край — рама на боковой полке, сужение завитка, «пятачок» на конце</figcaption></figure>
+<figure><img src="crop_scrB2_30_0.png" style="width:auto;max-width:100%"><figcaption>B2 30%: центр</figcaption></figure>
+<figure><img src="crop_scrB3_30_0.png" style="width:auto;max-width:100%"><figcaption>B3 30%: остролист, ягоды, хомуты стеблей</figcaption></figure>
 </div>
-<h3>Маски экрана</h3>
-<div class="grid" style="grid-template-columns:1fr 1fr 1fr">
-<figure><img src="scrB_id_1920.png"><figcaption>B: маска по ID (индекс 9). 4K: <a href="bl27_scrB_screen_id.png">ID</a>, <a href="bl27_scrB_screen_alpha.png">мягкая альфа</a></figcaption></figure>
-<figure><img src="scrA_id_1920.png"><figcaption>A: 4K <a href="bl27_scrA_screen_id.png">ID</a>, <a href="bl27_scrA_screen_alpha.png">альфа</a></figcaption></figure>
-<figure><img src="scrC_id_1920.png"><figcaption>C: 4K <a href="bl27_scrC_screen_id.png">ID</a>, <a href="bl27_scrC_screen_alpha.png">альфа</a></figcaption></figure>
-</div>
-<p>Мягкая альфа берётся из AOV-прохода Blender. Края сглажены, поэтому экран кладётся поверх огня без лесенки.</p>
-<p>Готовые слои для веба 1920×1080 с прозрачностью: <a href="layer_scrB_1920.png">B</a> (343 КБ), <a href="layer_scrA_1920.png">A</a>, <a href="layer_scrC_1920.png">C</a>.</p>
+<h3>Чистые рендеры, маски, веб-слои</h3>
+<table><tr><th>Вариант</th><th>Рендер 4K</th><th>Маска ID 4K</th><th>Мягкая альфа 4K</th><th>Веб-слой 1920×1080 RGBA</th><th>Угли под железом*</th></tr>
+<tr><td>B2 30%</td><td><a href="bl27_scrB2_30_1920.jpg">1920</a></td><td><a href="bl27_scrB2_30_screen_id.png">png</a></td><td><a href="bl27_scrB2_30_screen_alpha.png">png</a></td><td><a href="layer_scrB2_30_1920.png">png</a></td><td>43%</td></tr>
+<tr><td>B2 40%</td><td><a href="bl27_scrB2_40_1920.jpg">1920</a></td><td><a href="bl27_scrB2_40_screen_id.png">png</a></td><td><a href="bl27_scrB2_40_screen_alpha.png">png</a></td><td><a href="layer_scrB2_40_1920.png">png</a></td><td>37%</td></tr>
+<tr><td>B3 30%</td><td><a href="bl27_scrB3_30_1920.jpg">1920</a></td><td><a href="bl27_scrB3_30_screen_id.png">png</a></td><td><a href="bl27_scrB3_30_screen_alpha.png">png</a></td><td><a href="layer_scrB3_30_1920.png">png</a></td><td>31%</td></tr>
+<tr><td>B3 40%</td><td><a href="bl27_scrB3_40_1920.jpg">1920</a></td><td><a href="bl27_scrB3_40_screen_id.png">png</a></td><td><a href="bl27_scrB3_40_screen_alpha.png">png</a></td><td><a href="layer_scrB3_40_1920.png">png</a></td><td>29%</td></tr></table>
+<p class="warn">* Нижняя полоса углей, грубая мера. Неожиданность: при 30% железа над углями больше, чем при 40%. Узор сжимается, а его прутья ложатся именно на полосу углей. Зато при 30% целиком открыты поленья и пламя, а глаз читает это как «угли за решёткой».</p>
+<div class="grid" style="grid-template-columns:1fr 1fr 1fr 1fr">
+<figure><img src="scrB2_30_id_1920.png"><figcaption>ID B2 30%</figcaption></figure><figure><img src="scrB2_40_id_1920.png"><figcaption>ID B2 40%</figcaption></figure>
+<figure><img src="scrB3_30_id_1920.png"><figcaption>ID B3 30%</figcaption></figure><figure><img src="scrB3_40_id_1920.png"><figcaption>ID B3 40%</figcaption></figure></div>
 <h3>Честно</h3>
 <ul>
-<li><b>Тени к зрителю на поде не видны.</b> Огонь стоит за экраном, и тень падает вперёд, на под у самой рамки. При глазе 43% эту часть пода закрывает нижняя полка: под виден только с 17 см вглубь. Тени есть в сцене, но в кадр не попадают.</li>
-<li><b>Это и даёт кнопку вкл/выкл.</b> Видео без экрана выглядит так же, как с экраном. Поэтому экран можно держать отдельным PNG-слоем поверх видео.</li>
-<li><b>Подсветка краёв статичная.</b> Её свет идёт от пламени Blender, а не от петли. Мерцание можно добавить яркостью слоя.</li>
-<li><b>B закрывает угли и низ поленьев.</b> Это плюс: нижняя, самая мыльная часть увеличенной петли 1080p уходит за прутья. Пламя и верх поленьев открыты.</li>
-<li><b>Мой выбор — B.</b> Экран продолжает рамку, даёт передний план, и топка читается глубже. A аккуратный, но мелкий: почти теряется у нижней полки. C похож на кронштейны полки и глубины не добавляет.</li>
+<li><b>Мой выбор — B2 на 30% по умолчанию, B3 на 30% — зимний вариант того же слоя.</b> Оба — PNG поверх видео, переключаются без второго видео.</li>
+<li>B2 читается как настоящий кованый экран. В B3 остролист маленький и на фоне углей чуть теряется, но китча нет.</li>
+<li>Тени экрана к зрителю не видны: они падают на под у самой рамки, который при глазе 43% закрыт нижней полкой. Поэтому экран и работает отдельным слоем.</li>
+<li>Подсветка краёв статичная: свет идёт от пламени Blender, а не от петли. Мерцание можно добавить яркостью слоя.</li>
 </ul>
+<h3>Ранние варианты</h3>
+<div class="grid" style="grid-template-columns:1fr 1fr 1fr 1fr">
+<figure><img src="mock_scrA_55.jpg"><figcaption>A — низкий фендер 9 см</figcaption></figure>
+<figure><img src="mock_scrC_55.jpg"><figcaption>C — боковые панели</figcaption></figure></div>
 
 <h2>6. Промпт, модель, цена</h2>
 <table><tr><th>Модель</th><td>gpt-image-2.5-flare, режим edit, референс — выбранный Blender-рендер</td></tr>
