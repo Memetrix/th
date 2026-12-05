@@ -3,7 +3,7 @@
 <style>body{background:#111;color:#ddd;font:15px/1.5 -apple-system,Segoe UI,sans-serif;margin:0;padding:24px;max-width:1500px}h1{font-size:22px}h2{font-size:18px;margin-top:36px;border-top:1px solid #333;padding-top:18px}
 img{width:100%;display:block;border:1px solid #333;margin:8px 0}figure{margin:0 0 18px}figcaption{color:#999;font-size:13px}table{border-collapse:collapse;margin:8px 0}td,th{border:1px solid #333;padding:4px 10px;text-align:left}th{background:#1c1c1c}
 pre{background:#1a1a1a;border:1px solid #333;padding:12px;white-space:pre-wrap}code{color:#ffcf8a}.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.warn{color:#ffb15c}</style></head><body>
-<h1>Камин 27″: вход для генерации — пустая топка (v2)</h1>
+<h1>Камин 27″: вход для генерации — пустая топка (v3: варианты A и B)</h1>
 <p class="warn">Ничего не сгенерировано, $0 потрачено. Жду твоего «да».</p>
 <p>Что изменилось после твоего замечания:</p>
 <ul>
@@ -12,34 +12,45 @@ pre{background:#1a1a1a;border:1px solid #333;padding:12px;white-space:pre-wrap}c
 <li>В 3D поленья остались, но камера их не видит. Они только отбрасывают тени на камень, чтобы отсветы огня на стенах были честными. Свет идёт от пламени над стопкой и от углей под ней.</li>
 </ul>
 
-<h2>1. Входной рендер 3840×2160 (это уйдёт в модель)</h2>
-<p>Камера и масштаб как в приложении: 27″, 1,5 м, глаз на 43% высоты, 90 мм экв. Что в кадре:</p>
+<h2>1. Входной рендер 3840×2160 (это уйдёт в модель): два варианта</h2>
+<p>Камера и масштаб как в приложении: 27″, 1,5 м, глаз на 43% высоты, 90 мм экв. Глубина топки 30 см, откосы идут от края проёма к задней стенке шириной 40,65 см.</p>
+<p>Общее у обоих вариантов:</p>
 <ul>
-<li><b>Боковые откосы:</b> колотый камень рядами. Камни 10–24 см, ряды 6–11 см. Раствор — это сама поверхность стены, камни выступают из неё на 1–2 см с мелкой фаской. У края камень обрезан по месту, ничего не висит в воздухе и не торчит.</li>
-<li><b>Задняя стенка:</b> шамотный кирпич 23×6,4 см в перевязку, швы 0,6 см. До 14 см она вертикальная, дальше заваливается вперёд к дымоходу, как в настоящей топке. Поэтому сверху нет «каши».</li>
-<li><b>Под:</b> шамотная плитка 23×11,4 см с золой. С высоты глаз 14,5 см его почти не видно.</li>
-<li><b>Рамка:</b> стальной уголок по краю экрана, лицом в чёрную рамку монитора.</li>
-<li><b>Копоть:</b> гуще кверху и над центром.</li>
+<li>Задняя стенка из шамотного кирпича 23×6,4 см в перевязку, швы 0,6 см. До 14 см она вертикальная, выше заваливается вперёд к дымоходу.</li>
+<li>Под из шамотной плитки с золой.</li>
+<li>Стальной уголок по краю экрана.</li>
+<li>Копоть гуще кверху.</li>
 </ul>
-<p>Цвета и фактуры здесь — заглушки, их перерисует модель. От рендера важны геометрия, размеры и свет.</p>
-<figure><a href="in27e_render.png"><img src="in27e_render_1920.jpg"></a><figcaption>in27e_render.png: 3840×2160, клик открывает полный размер.</figcaption></figure>
-
+<p>Цвета и фактуры — заглушки, их перерисует модель. Важны геометрия, размеры и свет.</p>
+<div class="grid">
+<figure><a href="in27b_render.png"><img src="in27b_render_1920.jpg"></a><figcaption><b>B (мой выбор): всё из шамота</b>, как в настоящей топке.
+<ul>
+<li>Откосы из того же кирпича в перевязку, ряды совпадают по высоте с задней стенкой.</li>
+<li>Кирпичи у краёв обрезаны по месту.</li>
+<li>На части кирпичей сколы углов и трещины, сделанные геометрией.</li>
+<li>Колотый камень бывает снаружи на портале, а не внутри.</li>
+</ul></figcaption></figure>
+<figure><a href="in27e_render.png"><img src="in27e_render_1920.jpg"></a><figcaption><b>A: откосы из колотого камня.</b>
+<ul>
+<li>Камни мельче: 8–15 см, ряды 5–8,5 см, швы 0,5–0,8 см.</li>
+<li>Камни выступают на 0,8–1,6 см.</li>
+</ul></figcaption></figure></div>
 <h2>2. Промпт, модель, параметры, цена</h2>
-<table><tr><th>Модель</th><td>gpt-image-2.5-flare, режим edit: in27e_render.png как референс</td></tr>
+<table><tr><th>Модель</th><td>gpt-image-2.5-flare, режим edit: in27b_render.png (или in27e для варианта A) как референс</td></tr>
 <tr><th>Качество / размер</th><td>max / 3840×2160</td></tr>
 <tr><th>Цена</th><td>≈ $0,50 за попытку; до 4 попыток, ≤ $2</td></tr>
 <tr><th>Бюджет</th><td>потрачено ≈ $52,3 из $70; за эту страницу $0</td></tr></table>
 <pre>Ultra-realistic night photograph of exactly this EMPTY fireplace firebox, seen straight on.
-Keep everything exactly where it is, pixel for pixel: the same stones and joints on the side walls, the same firebrick courses
-on the back wall and its forward slope, the same opening, the same black steel frame, the same camera, perspective and framing.
+Keep everything exactly where it is, pixel for pixel: the same firebrick courses and joints on the side walls, on the back wall
+and on its forward slope, the same chipped corners and cracks, the same opening, the same black steel frame, the same camera, perspective and framing.
 Do not move, add, remove, resize or crop anything. The firebox is empty: no logs, no fire, no flames, no grate, no andirons,
 no embers on the walls — only a thin layer of grey ash on the floor.
-Only make the materials real: split natural stone with flush grey mortar on the side walls, old firebrick with fine cracks
-and joints, heavy black soot towards the top and above the centre, matte black steel angle at the edges.
+Only make the materials real: old used firebrick everywhere with grey mortar joints, fine cracks and chipped edges, heavy black soot towards the top and above the centre, matte black steel angle at the edges.
 Lighting: warm firelight from a fire burning in the centre of the floor (out of the picture), bright low in the middle,
 falling off towards the corners and the top, soft shadows exactly as in the reference.
 Tack-sharp, fine texture, low noise, no blur, no depth of field, no haze, no glow.
 No CGI look, no illustration, no text, no decorations, no people.</pre>
+<p>Для варианта A в промпте вместо кирпича на откосах будет: «small split natural stones 8–15 cm with thin flush grey mortar joints on the side walls».</p>
 
 <h2>3. Размеры</h2>
 <table><tr><th>Что</th><th>см</th><th>px на 4K</th></tr>
@@ -49,7 +60,8 @@ No CGI look, no illustration, no text, no decorations, no people.</pre>
 <tr><td>Ширина задней стенки</td><td>40,65</td><td>≈ 2170 (на глубине 30 см ×0,83)</td></tr>
 <tr><td>Задняя стенка: вертикаль, затем завал</td><td>14, затем до дымохода (13 см от проёма)</td><td>—</td></tr>
 <tr><td>Шамотный кирпич (лицо)</td><td>22,9 × 6,4, швы 0,6</td><td>≈ 1225 × 340 на задней стенке</td></tr>
-<tr><td>Камни откосов</td><td>10–24 × 6–11, выступ 1–2, швы 0,6–1,0</td><td>сильно сжаты перспективой: откос виден под ≈ 9°</td></tr>
+<tr><td>B: кирпич откосов</td><td>22,9 × 6,4, ряды совпадают с задней стенкой</td><td>сжаты перспективой: откос виден под ≈ 9°</td></tr>
+<tr><td>A: камни откосов</td><td>8–15 × 5–8,5, выступ 0,8–1,6, швы 0,5–0,8</td><td>сжаты перспективой</td></tr>
 <tr><td>Стальной уголок: лицо / полка</td><td>1,5 / 4</td><td>96 px</td></tr>
 <tr><td>Поленья петли 55″ (только тени в 3D)</td><td>36 × 6,5, ось на 14,4 см вглубь</td><td>≈ 2100 px длина</td></tr></table>
 
@@ -61,16 +73,17 @@ No CGI look, no illustration, no text, no decorations, no people.</pre>
 </ol>
 <div class="grid">
 <figure><img src="loop55_frame.jpg"><figcaption>Кадр петли 55″, голубая рамка — вырез. Под поленьями своя решётка.</figcaption></figure>
-<figure><a href="in27e_overlay.png"><img src="in27e_overlay_1920.jpg"></a><figcaption>Маска поверх пустой топки.</figcaption></figure></div>
-<figure><img src="mockE_55.jpg"><figcaption>Примерка: петля 55″ поверх пустой топки, через ту же маску и тем же скриптом (fire4k.sh, проверен на 1-секундном куске). Стены здесь ещё 3D-заглушка, их заменит картина.</figcaption></figure>
+<figure><a href="in27b_overlay.png"><img src="in27b_overlay_1920.jpg"></a><figcaption>Маска поверх пустой топки (B).</figcaption></figure></div>
+<div class="grid"><figure><img src="mockB_55.jpg"><figcaption>B + петля 55″</figcaption></figure><figure><img src="mockE_55.jpg"><figcaption>A + петля 55″</figcaption></figure></div>
+<p>Примерка сделана через ту же маску и тем же скриптом (fire4k.sh, проверен на 1-секундном куске). Стены здесь ещё 3D-заглушка, их заменит картина.</p>
 
-<h2>4b. Огонь других размеров поверх той же пустой топки</h2>
+<h2>4b. Огонь других размеров поверх пустой топки B</h2>
 <table><tr><th>Петля</th><th>Исходник</th><th>Пикселей петли на ширину 27″</th><th>Растяжение до 4K</th></tr>
 <tr><td>43″</td><td>1280×720</td><td>804</td><td>×4,8</td></tr><tr><td>55″</td><td>1920×1080</td><td>942</td><td>×4,1</td></tr>
 <tr><td>65″</td><td>1280×720</td><td>532</td><td>×7,2</td></tr><tr><td>85″</td><td>1920×1080</td><td>610</td><td>×6,3</td></tr></table>
 <div class="grid">
-<figure><img src="mockE_43.jpg"><figcaption>43″</figcaption></figure><figure><img src="mockE_55.jpg"><figcaption>55″ (мой выбор)</figcaption></figure>
-<figure><img src="mockE_65.jpg"><figcaption>65″: мыло</figcaption></figure><figure><img src="mockE_85.jpg"><figcaption>85″: мыло</figcaption></figure></div>
+<figure><img src="mockB_43.jpg"><figcaption>43″</figcaption></figure><figure><img src="mockB_55.jpg"><figcaption>55″ (мой выбор)</figcaption></figure>
+<figure><img src="mockB_65.jpg"><figcaption>65″: мыло</figcaption></figure><figure><img src="mockB_85.jpg"><figcaption>85″: мыло</figcaption></figure></div>
 <p>Сам огонь — это петля 1080p, увеличенная в 4 раза, поэтому он останется мягче стены. Если это будет заметно, новая петля огня — отдельное «да».</p>
 
 <h2>5. Как проверю картину после генерации</h2>
@@ -85,7 +98,7 @@ No CGI look, no illustration, no text, no decorations, no people.</pre>
 
 <h2>Дальше, после «да»</h2>
 <ol>
-<li>Картина: ≤ $2.</li>
+<li>Картина выбранного варианта (B или A): ≤ $2.</li>
 <li>Проверка по п. 5.</li>
 <li>fire4k.sh: одна 4K HEVC петля 30 с, ≈ 10,5 МБ.</li>
 <li>Тест на мониторе. После теста приложение закрываю.</li>
