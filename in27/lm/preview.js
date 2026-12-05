@@ -1,4 +1,4 @@
-// live fire light preview: wall brightness = sum over sources of share_i(pixel) * w_i(t), w_i = 1 + gain * (luma_i(t) / mean - 1)
+// live fire light preview: wall brightness = sum over sources of share_i(pixel) * w_i(t), w_i = emitted flame light of that zone / its mean (flame55.json); 'gain' is a debug control, 1 = as measured
 (function () {
   var W = 960, H = 540, N = ['embers', 'flameL', 'flameC', 'flameR'];
   var cv = document.getElementById('lmc'), cx = cv.getContext('2d', { willReadFrequently: true });
@@ -8,7 +8,7 @@
   var fl = document.createElement('canvas'); fl.width = W; fl.height = H; var fx = fl.getContext('2d');
   function img(s) { return new Promise(function (r) { var i = new Image(); i.onload = function () { r(i); }; i.src = s; }); }
   function px(i) { tx.clearRect(0, 0, W, H); tx.drawImage(i, 0, 0, W, H); return tx.getImageData(0, 0, W, H).data; }
-  Promise.all([img('lm/wall.jpg')].concat(N.map(function (n) { return img('lm/lm_' + n + '.png'); }), [img('lm/maskA.png'), img('lm/maskF.png'), img('lm/screen.png'), fetch('lm/luma55.json').then(function (r) { return r.json(); })]))
+  Promise.all([img('lm/wall.jpg')].concat(N.map(function (n) { return img('lm/lm_' + n + '.png'); }), [img('lm/maskA.png'), img('lm/maskF.png'), img('lm/screen.png'), fetch('lm/flame55.json').then(function (r) { return r.json(); })]))
   .then(function (a) {
     var base = px(a[0]), sh = [1, 2, 3, 4].map(function (q) { var p = px(a[q]), o = new Float32Array(W * H); for (var k = 0; k < W * H; k++) o[k] = p[k * 4] / 255; return o; });
     var mA = a[5], mF = a[6], scr = a[7], L = a[8], out = cx.createImageData(W, H), o = out.data;
@@ -28,7 +28,7 @@
       if (!mul) {
         cx.drawImage(masked(mA), 0, 0);                                                    // logs, grate, embers at 100%
         cx.globalCompositeOperation = 'lighten'; cx.drawImage(masked(mF), 0, 0); cx.globalCompositeOperation = 'source-over';   // flames where brighter than the wall
-        if (scrCb.checked) { var rim = 1 + 1.5 * G * ((w[1] + w[2] + w[3]) / 3 - 1) / Math.max(G, 1e-3) * Math.min(G, 1); cx.filter = 'brightness(' + rim.toFixed(3) + ')'; cx.drawImage(scr, 0, 0, W, H); cx.filter = 'none'; }
+        if (scrCb.checked) { var rim = (w[1] + w[2] + w[3]) / 3; cx.filter = 'brightness(' + rim.toFixed(3) + ')'; cx.drawImage(scr, 0, 0, W, H); cx.filter = 'none'; }
       }
       requestAnimationFrame(frame);
     }
