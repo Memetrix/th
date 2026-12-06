@@ -1,0 +1,20 @@
+<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Окно 27″: вместо птички — ветка с шишками</title>
+<style>body{font:16px/1.5 -apple-system,system-ui,sans-serif;max-width:1100px;margin:24px auto;padding:0 16px;background:#111;color:#ddd}img{width:100%;display:block;border-radius:6px}figure{margin:12px 0}figcaption{color:#999;font-size:14px}.grid{display:grid;gap:12px}table{border-collapse:collapse;margin:12px 0}td,th{border:1px solid #333;padding:6px 10px;text-align:left;vertical-align:top}pre{white-space:pre-wrap;background:#1b1b1b;padding:12px;border-radius:6px}h1,h2{color:#fff}</style></head><body>
+<h1>Окно 27″: вместо птички — еловая ветка с шишками</h1>
+<p>Птичка на подоконнике выглядит замёрзшей. Убрал её и положил на снег вторую еловую ветку с двумя шишками (у фонаря — ветка с третьей шишкой, как было). Сделано в Blender по тому же конвейеру, что и камин: настоящая геометрия в сантиметрах, Cycles, один многослойный EXR, камера = глаз зрителя (1,5 м, 90 мм, глаз 43%). Платного ничего не делал.</p>
+<div class="grid" style="grid-template-columns:1fr 1fr">
+<figure><img src="current_1920.jpg"><figcaption>Сейчас в приложении</figcaption></figure>
+<figure><img src="input_1920.jpg"><figcaption>Новый вход для картины: передний план из Blender поверх той же деревни, птичка убрана</figcaption></figure>
+<figure><img src="render_1920.jpg"><figcaption>Рендер Blender 4K (фон прозрачный): сугроб, фонарь со свечой, 2 ветки, 3 шишки, сосульки</figcaption></figure>
+<figure><img src="id_960.png"><figcaption>ID-маски: снег (белый), фонарь (тёмный), стекло (серый), свеча (жёлтый), пламя (оранжевый), ель (зелёный), шишки (коричневый), сосульки (синий)</figcaption></figure></div>
+<figure><img src="input_crop.jpg" style="width:auto;max-width:100%"><figcaption>Вход, кроп 1:1 из 4K: ветка и шишки там, где сидела птичка</figcaption></figure>
+<h2>Сцена</h2>
+<ul><li>Размеры настоящие: фонарь ≈ 10 × 19 см, в 8 см за стеклом; шишки 6–7 см; ветки 17–20 см, иголки 2 см.</li>
+<li>Свет: свеча внутри фонаря (тёплый, основной), луна и небо (холодный). На шишках и ветках шапки свежего снега, тени от свечи на снегу.</li>
+<li>Место птички заполнено снежным полем из соседнего участка той же картины; художник (модель) перерисует его заново.</li></ul>
+<h2>Картина: промпт и цена (не генерировал)</h2>
+<table><tr><th>Модель</th><td>gpt-image-2.5-flare, edit, референс = вход выше</td></tr><tr><th>Размер</th><td>max, 3840×2160</td></tr>
+<tr><th>Цена</th><td>≈ $0,50 за попытку, до 2 попыток = ≤ $1</td></tr><tr><th>Проверка</th><td>деревня и сосульки против нынешней картины; ветки и шишки по ID-маске на месте и в размер; нет птиц</td></tr></table>
+<pre>Real photograph at night, shot from inside a house through a window at eye level from 1.5 metres with a 90 mm lens, looking out. Follow the reference image EXACTLY: the same snowy village, cabins, church and forest in the background unchanged, the same framing, and every object at exactly the position, size and silhouette shown in the reference. In the foreground, right behind the glass, a deep soft snow bank on the outside window ledge. On it: a black metal candle lantern with glass panes and a lit white pillar candle inside, a little fresh snow on its roof, its base sunk into the snow, warm candlelight glowing on the snow around it; two short fresh fir sprigs lying in the snow with three brown pine cones, a light dusting of fresh snow on the needles and on top of the cones, soft contact shadows in the snow from the candlelight. No animals, no birds. At the top, clear icicles hanging down exactly where the reference shows them. Natural night exposure, cold blue moonlight with the warm lantern glow, realistic sensor noise, slight lens softness, true-to-life materials, no window frame, no glass reflections, no illustration, no CGI, no 3D render, no text.</pre>
+<p>Нужен «да» владельца. Матовое/замёрзшее стекло — отдельная новая сцена, её делают параллельно.</p>
+</body></html>
